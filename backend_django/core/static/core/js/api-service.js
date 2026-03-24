@@ -2,7 +2,10 @@
  * api-service.js – Frontend API client
  * Matches Django backend routes exactly.
  */
-const API_URL = '/api';
+if (typeof window.API_URL === 'undefined') {
+    window.API_URL = '/api';
+}
+const API_URL = window.API_URL;
 
 const apiService = {
 
@@ -34,6 +37,17 @@ const apiService = {
 
     async register(userData) {
         const res = await fetch(`${API_URL}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData),
+        });
+        const data = await res.json();
+        if (data.success) this._saveSession(data.data);
+        return data;
+    },
+
+    async firebaseSync(userData) {
+        const res = await fetch(`${API_URL}/firebase-sync/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(userData),

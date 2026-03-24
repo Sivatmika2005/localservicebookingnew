@@ -449,11 +449,11 @@
 <!-- Header -->
 <header>
     <div class="header-container">
-        <a href="home.html" class="logo">Local Service<span> Provider</span></a>
+        <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
         <nav>
             <a href="{% url 'home' %}">Home</a>
             <a href="{% url 'home' %}#services">Services</a>
-            <a href="about.html">About</a>
+            <a href="{% url 'about' %}">About</a>
             <a href="{% url 'home' %}#contact">Contact</a>
             <a href="{% url 'login' %}" class="btn">Book Now</a>
         </nav>
@@ -549,8 +549,11 @@
 
 <script src="{% static 'core/js/api-service.js' %}"></script>
 <script>
+let currentProvidersStr = '';
+
 document.addEventListener('DOMContentLoaded', function() {
     loadDynamicProviders();
+    setInterval(loadDynamicProviders, 3000); // 3-second polling for real-time vibe
     initializeFilters();
 });
 
@@ -562,15 +565,21 @@ async function loadDynamicProviders() {
         const res = await window.apiService.getProvidersByCategory('electrician');
 
         if (res.success && res.data && res.data.length > 0) {
-            renderProviders(res.data);
-            resultsCount.textContent = `Showing ${res.data.length} electrician${res.data.length !== 1 ? 's' : ''}`;
+            const newStr = JSON.stringify(res.data);
+            if (newStr !== currentProvidersStr) {
+                currentProvidersStr = newStr;
+                renderProviders(res.data);
+                applyFilters();
+            }
         } else {
-            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><i class="fas fa-search" style="font-size:2rem;"></i><h3 style="margin-top:10px;">No electricians found yet.</h3></div>';
-            resultsCount.textContent = 'Showing 0 electricians';
+            if (currentProvidersStr !== 'empty') {
+                currentProvidersStr = 'empty';
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><i class="fas fa-search" style="font-size:2rem;"></i><h3 style="margin-top:10px;">No electricians found yet.</h3></div>';
+                resultsCount.textContent = 'Showing 0 electricians';
+            }
         }
     } catch (error) {
         console.error('Error loading providers:', error);
-        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#e74c3c;"><i class="fas fa-exclamation-circle" style="font-size:2rem;"></i><h3 style="margin-top:10px;">Error loading providers. Please refresh.</h3></div>';
     }
 }
 
@@ -579,7 +588,7 @@ function renderProviders(providers) {
     grid.innerHTML = providers.map((p, index) => `
         <div class="provider-card" style="animation-delay:${0.1*(index+1)}s">
             <span class="provider-badge">${p.isAvailable ? 'Available Now' : 'Quick Response'}</span>
-            <img src="https://picsum.photos/seed/elec${p.id}/400/200" alt="${p.fullName}" class="provider-image">
+            <img src="${p.profileImage || `https://picsum.photos/seed/elec${p.id}/400/200`}" alt="${p.fullName}" class="provider-image">
             <div class="provider-content">
                 <div class="provider-header">
                     <div class="provider-info">

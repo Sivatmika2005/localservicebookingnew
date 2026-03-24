@@ -9,6 +9,7 @@ class User(AbstractUser):
     user_type = models.CharField(max_length=20, default='customer')  # customer | provider | admin
     phone = models.CharField(max_length=20, null=True, blank=True)
     address = models.TextField(null=True, blank=True)
+    profile_picture = models.URLField(max_length=500, null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if not self.userId:

@@ -13,6 +13,8 @@ urlpatterns = [
     path('api/auth/login', views.api_login),
     path('api/auth/login/', views.api_login),
     path('api/login', views.api_login),
+    path('api/firebase-sync', views.api_firebase_sync),
+    path('api/firebase-sync/', views.api_firebase_sync),
 
     # OTP
     path('api/auth/otp/send', views.api_send_otp),

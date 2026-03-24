@@ -7,7 +7,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'service_booking.settings')
 django.setup()
 
 from django.contrib.auth import get_user_model
-from core.models import ServiceProvider
+from core.models import ServiceProvider, Feedback
 
 User = get_user_model()
 
@@ -59,15 +59,22 @@ def populate():
             )
             
             # Create the ServiceProvider instance linked to the user
-            ServiceProvider.objects.create(
+            provider = ServiceProvider.objects.create(
                 user=user,
                 name=provider_name,
                 service_type=service_type,
                 location=random.choice(locations),
                 price_per_hour=random.randint(200, 1000),
                 phone_number=DEFAULT_PHONE,
-                rating=round(random.uniform(3.5, 5.0), 1),
                 description=f"Experienced {service_type} with over 5 years of professional service. Available for emergency calls."
+            )
+            
+            # Create dummy feedback for the provider to generate a rating
+            Feedback.objects.create(
+                user=User.objects.filter(user_type='customer').first() or User.objects.create_user(username=f'cust_{random.randint(1,999)}', password='password123', user_type='customer'),
+                provider=provider,
+                rating=random.randint(3, 5),
+                comment="Great service!"
             )
             provider_count += 1
             print(f"Created {provider_name} ({service_type})")

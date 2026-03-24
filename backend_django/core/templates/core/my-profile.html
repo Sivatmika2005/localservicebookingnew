@@ -164,9 +164,13 @@
                         <label>Description</label>
                         <textarea id="eDescription" placeholder="Describe your services..."></textarea>
                     </div>
-                    <div class="form-group full">
-                        <label>New Password (leave blank to keep current)</label>
-                        <input type="password" id="ePassword" placeholder="New password">
+                    <div class="form-group full" style="align-items: flex-start; margin-bottom: 20px;">
+                        <label>Profile Picture</label>
+                        <div style="display:flex; align-items:center; gap:20px;">
+                            <img id="eImagePreview" src="https://picsum.photos/seed/profile/120/120" style="width:80px; height:80px; border-radius:50%; object-fit:cover; border:2px solid #ddd;">
+                            <input type="file" id="eProfilePic" accept="image/*" onchange="previewImage(event)">
+                        </div>
+                        <input type="hidden" id="eProfilePicUrl">
                     </div>
                 </div>
 
@@ -179,9 +183,21 @@
     </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<script src="{% static 'core/js/firebase-config.js' %}"></script>
 <script src="{% static 'core/js/api-service.js' %}"></script>
 <script>
 let currentUser = null;
+
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        document.getElementById('eImagePreview').src = URL.createObjectURL(file);
+    }
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Try API first, fall back to localStorage
@@ -209,7 +225,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 function renderView() {
     const u = currentUser;
     const fullName = u.fullName || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username;
-    document.getElementById('avatarImg').src = `https://picsum.photos/seed/${u.username || 'user'}/120/120`;
+    const profileImg = u.profileImage || u.profile_picture || `https://picsum.photos/seed/${u.username || 'user'}/120/120`;
+    
+    document.getElementById('avatarImg').src = profileImg;
+    document.getElementById('eImagePreview').src = profileImg;
+    document.getElementById('eProfilePicUrl').value = profileImg;
+    
     document.getElementById('headerName').textContent = fullName || 'User';
     document.getElementById('headerType').textContent = (u.userType || u.user_type || 'customer').charAt(0).toUpperCase() + (u.userType || u.user_type || 'customer').slice(1);
 
@@ -258,11 +279,37 @@ function hideEditForm() {
 }
 
 async function saveProfile() {
+    const msgEl = document.getElementById('statusMsg');
+    
+    let profilePicUrl = document.getElementById('eProfilePicUrl').value;
+    const fileInput = document.getElementById('eProfilePic');
+    
+    // Check if new image is uploaded
+    if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const storageRef = firebase.storage().ref(`profiles/${currentUser.userId || Date.now()}_${file.name}`);
+        
+        msgEl.textContent = 'Uploading image... Please wait.';
+        msgEl.className = 'msg success';
+        
+        try {
+            const snapshot = await storageRef.put(file);
+            profilePicUrl = await snapshot.ref.getDownloadURL();
+            document.getElementById('eProfilePicUrl').value = profilePicUrl;
+        } catch (err) {
+            console.error('Image upload failed:', err);
+            msgEl.textContent = 'Image upload failed. Please try again.';
+            msgEl.className = 'msg error';
+            return;
+        }
+    }
+
     const payload = {
         first_name: document.getElementById('eFirstName').value.trim(),
         last_name: document.getElementById('eLastName').value.trim(),
         email: document.getElementById('eEmail').value.trim(),
         phone: document.getElementById('ePhone').value.trim(),
+        profile_picture: profilePicUrl
     };
 
     const isProvider = (currentUser.userType || currentUser.user_type) === 'provider';
@@ -272,9 +319,6 @@ async function saveProfile() {
         payload.phone_number = document.getElementById('eBusinessPhone').value.trim();
         payload.description = document.getElementById('eDescription').value.trim();
     }
-
-    const pwd = document.getElementById('ePassword').value;
-    if (pwd) payload.password = pwd;
 
     try {
         const res = await window.apiService.updateMyProfile(payload);

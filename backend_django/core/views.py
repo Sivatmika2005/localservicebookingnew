@@ -55,6 +55,7 @@ def _user_payload(user):
         'fullName': full,
         'userType': user.user_type,
         'phone': user.phone,
+        'profile_picture': user.profile_picture,
     }
     if provider:
         payload['providerId'] = provider.id
@@ -167,6 +168,68 @@ def api_login(request):
     return Response({'success': False, 'message': 'Invalid credentials',
                      'errors': serializer.errors},
                     status=status.HTTP_401_UNAUTHORIZED)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Auth – Firebase Sync
+# ─────────────────────────────────────────────────────────────────────────────
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_firebase_sync(request):
+    d = request.data
+    uid = d.get('userId')
+    email = d.get('email')
+    phone = d.get('phone')
+    user_type = d.get('userType', 'customer')
+    full_name = d.get('fullName', 'Firebase User')
+    
+    if not uid and not email and not phone:
+        return Response({'success': False, 'message': 'Missing identifiers'}, status=400)
+    
+    user = None
+    if email:
+        user = User.objects.filter(email=email).first()
+    if not user and phone:
+        user = User.objects.filter(phone=phone).first()
+    if not user and uid:
+        user = User.objects.filter(username=uid).first()
+        
+    if not user:
+        parts = full_name.split(' ', 1)
+        first_name = parts[0]
+        last_name = parts[1] if len(parts) > 1 else ''
+        
+        user = User.objects.create(
+            username=uid if uid else (email.split('@')[0] if email else f"user_{random.randint(1000,9999)}"),
+            email=email or '',
+            phone=phone or '',
+            first_name=first_name,
+            last_name=last_name,
+            user_type=user_type,
+            userId=uid
+        )
+        user.set_unusable_password()
+        user.save()
+        
+    # Provider setup
+    if user.user_type == 'provider':
+        ServiceProvider.objects.get_or_create(
+            user=user,
+            defaults={
+                'name': full_name,
+                'service_type': 'other',
+                'location': 'Unknown',
+                'price_per_hour': 500,
+            }
+        )
+        
+    tokens = _jwt_for_user(user)
+    return Response({
+        'success': True,
+        'message': 'Firebase synced',
+        'data': {'user': _user_payload(user), 'tokens': tokens}
+    })
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -288,6 +351,8 @@ def api_my_profile(request):
         user.phone = d['phone']
     if d.get('address') is not None:
         user.address = d['address']
+    if d.get('profile_picture') is not None:
+        user.profile_picture = d['profile_picture']
     if d.get('password'):
         user.set_password(d['password'])
     user.save()
