@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Dashboard – Local Service</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6fb;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        /* ════════════ TOPBAR ════════════ */
+        .topbar {
+            position: sticky; top: 0; z-index: 200;
+            background: #1e293b;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px; height: 64px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+        }
+        .topbar-brand { display: flex; align-items: center; gap: 12px; }
+        .topbar-brand .logo-mark {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; color: white;
+        }
+        .topbar-brand .brand-text { color: white; font-weight: 700; font-size: 1rem; }
+        .topbar-brand .brand-text span { color: #a5b4fc; }
+
+        .topbar-center {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.07); border-radius: 10px; padding: 6px 14px;
+        }
+        .topbar-center span { color: #94a3b8; font-size: 0.82rem; }
+        .topbar-center strong { color: white; font-size: 0.88rem; }
+
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .avail-toggle {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 25px; padding: 5px 14px; cursor: pointer; transition: 0.2s;
+        }
+        .avail-toggle:hover { background: rgba(255,255,255,0.14); }
+        .avail-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+        .avail-dot.busy { background: #f59e0b; }
+        .avail-dot.off { background: #ef4444; }
+        .avail-toggle span { color: #e2e8f0; font-size: 0.8rem; font-weight: 500; }
+
+        .profile-btn {
+            display: flex; align-items: center; gap: 9px; cursor: pointer;
+            padding: 5px 10px; border-radius: 25px; transition: background 0.2s; position: relative;
+        }
+        .profile-btn:hover { background: rgba(255,255,255,0.08); }
+        .profile-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem; color: white;
+        }
+        .profile-btn span { color: #e2e8f0; font-size: 0.85rem; font-weight: 500; }
+        .profile-btn i { color: #94a3b8; font-size: 0.7rem; }
+        .dropdown-menu-custom {
+            display: none; position: absolute; top: 44px; right: 0;
+            background: white; border-radius: 12px; min-width: 170px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 300; overflow: hidden;
+        }
+        .dropdown-menu-custom.show { display: block; }
+        .dropdown-menu-custom a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 16px; color: #374151; font-size: 0.83rem; text-decoration: none;
+            transition: background 0.15s;
+        }
+        .dropdown-menu-custom a:hover { background: #f9fafb; }
+        .dropdown-menu-custom a i { color: #6366f1; width: 14px; }
+        .dropdown-menu-custom a.logout { color: #ef4444; }
+        .dropdown-menu-custom a.logout i { color: #ef4444; }
+        .dropdown-divider { height: 1px; background: #f1f5f9; margin: 4px 0; }
+
+        /* ════════════ PAGE BODY ════════════ */
+        .page-body { max-width: 1280px; margin: 0 auto; padding: 28px 24px 40px; }
+
+        /* ── PROVIDER HERO ── */
+        .provider-hero {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 20px; padding: 28px 32px; margin-bottom: 24px;
+            display: flex; align-items: center; gap: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+        .hero-avatar {
+            width: 72px; height: 72px; border-radius: 18px; flex-shrink: 0;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; font-weight: 800; color: white;
+            border: 3px solid rgba(255,255,255,0.15);
+        }
+        .hero-info { flex: 1; }
+        .hero-info h2 { font-size: 1.5rem; font-weight: 800; color: white; margin-bottom: 4px; }
+        .hero-info p { color: #94a3b8; font-size: 0.88rem; }
+        .hero-chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .chip {
+            font-size: 0.72rem; font-weight: 600; padding: 4px 12px; border-radius: 20px;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .chip.purple { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+        .chip.green { background: rgba(34,197,94,0.15); color: #4ade80; }
+        .chip.star { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .hero-right { text-align: right; }
+        .hero-right select {
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            color: white; border-radius: 25px; padding: 8px 16px; font-size: 0.82rem;
+            cursor: pointer; outline: none;
+        }
+        .hero-right select option { background: #1e293b; }
+
+        /* ── STAT GRID ── */
+        .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: white; border-radius: 16px; padding: 20px 22px;
+            display: flex; align-items: center; gap: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        .sc-icon {
+            width: 50px; height: 50px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; flex-shrink: 0;
+        }
+        .sc-icon.indigo { background: #eef2ff; color: #6366f1; }
+        .sc-icon.amber  { background: #fffbeb; color: #f59e0b; }
+        .sc-icon.violet { background: #f5f3ff; color: #7c3aed; }
+        .sc-icon.emerald{ background: #ecfdf5; color: #10b981; }
+        .sc-val { font-size: 1.8rem; font-weight: 800; color: #1e293b; line-height: 1; }
+        .sc-lbl { font-size: 0.72rem; color: #94a3b8; margin-top: 3px; font-weight: 500; }
+
+        /* ── TWO-COL LAYOUT ── */
+        .two-col { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+
+        /* ── PANEL ── */
+        .panel {
+            background: white; border-radius: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; overflow: hidden;
+        }
+        .panel-head {
+            padding: 18px 24px; border-bottom: 1px solid #f1f5f9;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-head h3 { font-size: 0.95rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 9px; }
+        .panel-head h3 i { color: #6366f1; font-size: 0.9rem; }
+        .n-badge { background: #eef2ff; color: #6366f1; font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: 20px; }
+        .filter-row { display: flex; gap: 6px; }
+        .filter-btn { font-size: 0.72rem; padding: 4px 12px; border: 1.5px solid #e2e8f0; border-radius: 20px; background: transparent; color: #64748b; cursor: pointer; font-weight: 600; transition: 0.15s; }
+        .filter-btn.active, .filter-btn:hover { background: #6366f1; color: white; border-color: #6366f1; }
+        .panel-body { padding: 18px 24px; }
+
+        /* ── BOOKING CARDS ── */
+        .bk-card {
+            border: 1.5px solid #f1f5f9; border-radius: 14px; padding: 16px 18px; margin-bottom: 12px;
+            transition: all 0.2s; border-left: 4px solid #e2e8f0;
+        }
+        .bk-card:last-child { margin-bottom: 0; }
+        .bk-card:hover { border-color: #c7d2fe; box-shadow: 0 6px 20px rgba(99,102,241,0.08); }
+        .bk-card.hi { border-left-color: #ef4444; }
+        .bk-card.md { border-left-color: #f59e0b; }
+        .bk-card.lo { border-left-color: #10b981; }
+
+        .bk-row1 { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+        .bk-title { font-size: 0.9rem; font-weight: 700; color: #1e293b; }
+        .bk-sub   { font-size: 0.7rem; color: #94a3b8; font-family: monospace; margin-top: 2px; }
+
+        .status-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+        .status-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+        .s-pending, .s-confirmed, .s-pending-payment { background: #fef9c3; color: #854d0e; }
+        .s-accepted { background: #dbeafe; color: #1d4ed8; }
+        .s-in-progress { background: #ede9fe; color: #5b21b6; }
+        .s-completed { background: #dcfce7; color: #166534; }
+        .s-rejected, .s-cancelled { background: #fee2e2; color: #991b1b; }
+
+        .bk-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; margin-bottom: 12px; }
+        .bk-meta-item { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: #475569; }
+        .bk-meta-item i { color: #6366f1; width: 12px; font-size: 0.7rem; }
+        .bk-meta-item.wide { grid-column: 1/-1; }
+        .bk-note-box { background: #f8fafc; border-radius: 8px; padding: 8px 12px; font-size: 0.75rem; color: #64748b; font-style: italic; margin-bottom: 12px; }
+
+        .bk-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+        .abt {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 0.73rem; font-weight: 600; padding: 6px 13px; border-radius: 8px;
+            border: none; cursor: pointer; transition: all 0.15s;
+        }
+        .abt:hover { transform: translateY(-1px); }
+        .abt.accept  { background: #dcfce7; color: #166534; }
+        .abt.reject  { background: #fee2e2; color: #991b1b; }
+        .abt.start   { background: #dbeafe; color: #1d4ed8; }
+        .abt.complete{ background: #dcfce7; color: #166534; }
+        .abt.view    { background: #ede9fe; color: #5b21b6; }
+        .abt.call    { background: #fef9c3; color: #854d0e; }
+        .abt.ghost   { background: #f1f5f9; color: #64748b; }
+
+        /* ── SIDEBAR SECTIONS ── */
+        .sb-section { padding: 18px 20px; border-bottom: 1px solid #f1f5f9; }
+        .sb-section:last-child { border-bottom: none; }
+        .sb-title { font-size: 0.78rem; font-weight: 700; color: #6366f1; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+
+        /* Schedule */
+        .sched-item { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+        .sched-item:last-child { margin-bottom: 0; }
+        .sched-time { font-size: 0.7rem; font-weight: 700; color: #6366f1; min-width: 50px; padding-top: 2px; }
+        .sched-line { width: 2px; background: #e0e7ff; border-radius: 1px; margin: 0 4px; }
+        .sched-info strong { font-size: 0.82rem; color: #1e293b; font-weight: 600; }
+        .sched-info small { display: block; font-size: 0.7rem; color: #94a3b8; }
+
+        /* Performance bars */
+        .perf-row { display: flex; justify-content: space-between; font-size: 0.75rem; color: #64748b; margin-bottom: 5px; }
+        .bar-track { height: 7px; background: #f1f5f9; border-radius: 4px; margin-bottom: 13px; }
+        .bar-fill { height: 100%; border-radius: 4px; }
+
+        /* Earnings */
+        .earn-box {
+            background: linear-gradient(135deg, #6366f1, #7c3aed);
+            border-radius: 14px; padding: 16px 18px; text-align: center; margin-bottom: 12px;
+        }
+        .earn-box .earn-num { font-size: 1.8rem; font-weight: 800; color: white; }
+        .earn-box small { color: rgba(255,255,255,0.7); font-size: 0.72rem; }
+        .earn-rows { display: flex; flex-direction: column; gap: 6px; }
+        .earn-row { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+        .earn-row:last-child { border-bottom: none; }
+        .earn-row span { color: #64748b; }
+        .earn-row strong { color: #1e293b; }
+
+        /* Empty */
+        .empty { text-align: center; padding: 50px 20px; color: #94a3b8; }
+        .empty i { font-size: 2.8rem; opacity: 0.25; margin-bottom: 14px; display: block; }
+        .empty p { font-size: 0.85rem; }
+
+        /* MODAL */
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 400; align-items: center; justify-content: center; }
+        .modal-backdrop.open { display: flex; }
+        .modal-box { background: white; border-radius: 18px; max-width: 560px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .modal-header-c { background: linear-gradient(135deg, #1e293b, #334155); padding: 18px 24px; border-radius: 18px 18px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header-c h4 { color: white; font-size: 1rem; font-weight: 700; }
+        .modal-close-btn { background: rgba(255,255,255,0.1); border: none; color: white; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.9rem; }
+        .modal-body-c { padding: 24px; }
+        .modal-body-c h6 { font-size: 0.72rem; font-weight: 700; color: #6366f1; text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 8px; }
+        .modal-body-c p { font-size: 0.85rem; color: #374151; margin-bottom: 6px; }
+
+        /* TOAST */
+        #xt { position: fixed; bottom: 24px; right: 24px; background: #1e293b; color: white; padding: 12px 20px; border-radius: 12px; font-size: 0.82rem; z-index: 999; display: none; box-shadow: 0 8px 30px rgba(0,0,0,0.25); max-width: 300px; }
+
+        /* AVAIL MODAL */
+        .avail-opt { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px solid #e2e8f0; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.15s; }
+        .avail-opt:hover { border-color: #6366f1; }
+        .avail-opt .ao-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+        .avail-opt h5 { font-size: 0.88rem; font-weight: 700; margin: 0 0 2px; }
+        .avail-opt p { font-size: 0.75rem; color: #94a3b8; margin: 0; }
+
+        @media (max-width: 900px) {
+            .stat-grid { grid-template-columns: repeat(2,1fr); }
+            .two-col { grid-template-columns: 1fr; }
+            .topbar-center { display: none; }
+            .topbar { padding: 0 16px; }
+            .page-body { padding: 16px; }
+            .provider-hero { padding: 20px; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="xt"></div>
+
+<!-- AVAIL MODAL -->
+<div class="modal-backdrop" id="availModal" onclick="if(event.target===this)closeAvailModal()">
+    <div class="modal-box">
+        <div class="modal-header-c">
+            <h4><i class="fas fa-toggle-on me-2"></i>Set Availability</h4>
+            <button class="modal-close-btn" onclick="closeAvailModal()">✕</button>
+        </div>
+        <div class="modal-body-c">
+            <div class="avail-opt" onclick="setAvail('available')">
+                <div class="ao-dot" style="background:#22c55e"></div>
+                <div><h5>Available</h5><p>Ready to receive new bookings</p></div>
+            </div>
+            <div class="avail-opt" onclick="setAvail('busy')">
+                <div class="ao-dot" style="background:#f59e0b"></div>
+                <div><h5>Busy</h5><p>Taking limited bookings</p></div>
+            </div>
+            <div class="avail-opt" onclick="setAvail('unavailable')">
+                <div class="ao-dot" style="background:#ef4444"></div>
+                <div><h5>Unavailable</h5><p>Not accepting new bookings</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this)closeDetail()">
+    <div class="modal-box">
+        <div class="modal-header-c">
+            <h4><i class="fas fa-file-lines me-2"></i>Booking Details</h4>
+            <button class="modal-close-btn" onclick="closeDetail()">✕</button>
+        </div>
+        <div class="modal-body-c" id="detailBody"></div>
+    </div>
+</div>
+
+<!-- ═══════════ TOPBAR ═══════════ -->
+<div class="topbar">
+    <div class="topbar-brand">
+        <div class="logo-mark"><i class="fas fa-bolt"></i></div>
+        <div class="brand-text">Local <span>Service</span></div>
+    </div>
+
+    <div class="topbar-center">
+        <span>Workspace</span>
+        <span style="color:#475569;">·</span>
+        <strong id="tcName">Provider</strong>
+    </div>
+
+    <div class="topbar-right">
+        <div class="avail-toggle" onclick="openAvailModal()">
+            <div class="avail-dot" id="availDot"></div>
+            <span id="availText">Available</span>
+        </div>
+
+        <div class="profile-btn" onclick="toggleDrop()">
+            <div class="profile-avatar" id="navAvt">P</div>
+            <span id="navNm">Provider</span>
+            <i class="fas fa-chevron-down"></i>
+            <div class="dropdown-menu-custom" id="dd">
+                <a href="provider-profile.html"><i class="fas fa-user"></i> My Profile</a>
+                <a href="provider_dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+                <div class="dropdown-divider"></div>
+                <a class="logout" href="#" onclick="doLogout();return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ PAGE ═══════════ -->
+<div class="page-body">
+
+    <!-- HERO -->
+    <div class="provider-hero">
+        <div class="hero-avatar" id="heroAvt">P</div>
+        <div class="hero-info">
+            <h2 id="heroName">Provider</h2>
+            <p id="heroSvc"><i class="fas fa-tools" style="margin-right:6px;"></i>Service Professional</p>
+            <div class="hero-chips">
+                <span class="chip purple"><i class="fas fa-id-badge"></i> <span id="heroRole">Provider</span></span>
+                <span class="chip green"><i class="fas fa-circle-check"></i> Verified</span>
+                <span class="chip star"><i class="fas fa-star"></i> 4.7 Rating</span>
+            </div>
+        </div>
+        <div class="hero-right">
+            <select id="availSel" onchange="setAvail(this.value)">
+                <option value="available">🟢 Available</option>
+                <option value="busy">🟡 Busy</option>
+                <option value="unavailable">🔴 Unavailable</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- STAT GRID -->
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="sc-icon indigo"><i class="fas fa-calendar-check"></i></div>
+            <div><div class="sc-val" id="stT">0</div><div class="sc-lbl">Total Bookings</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon amber"><i class="fas fa-clock"></i></div>
+            <div><div class="sc-val" id="stP">0</div><div class="sc-lbl">Pending</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon violet"><i class="fas fa-screwdriver-wrench"></i></div>
+            <div><div class="sc-val" id="stA">0</div><div class="sc-lbl">In Progress</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="sc-icon emerald"><i class="fas fa-circle-check"></i></div>
+            <div><div class="sc-val" id="stD">0</div><div class="sc-lbl">Completed</div></div>
+        </div>
+    </div>
+
+    <!-- TWO COLUMN -->
+    <div class="two-col">
+        <!-- BOOKINGS PANEL -->
+        <div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h3><i class="fas fa-list-check"></i> Bookings <span class="n-badge" id="bkBadge">0</span></h3>
+                    <div class="filter-row">
+                        <button class="filter-btn active" id="fa" onclick="filterBk('all',this)">All</button>
+                        <button class="filter-btn" id="fp" onclick="filterBk('pending',this)">Pending</button>
+                        <button class="filter-btn" id="fd" onclick="filterBk('completed',this)">Done</button>
+                    </div>
+                </div>
+                <div class="panel-body" id="bkArea">
+                    <div class="empty"><i class="fas fa-spinner fa-spin"></i><p>Loading bookings…</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="panel">
+            <!-- Today -->
+            <div class="sb-section">
+                <div class="sb-title"><i class="fas fa-calendar-day"></i> Today's Schedule</div>
+                <div id="schedArea"><p style="color:#94a3b8;font-size:0.82rem;">No bookings today.</p></div>
+            </div>
+
+            <!-- Performance -->
+            <div class="sb-section">
+                <div class="sb-title"><i class="fas fa-chart-line"></i> Performance</div>
+                <div class="perf-row"><span>Response Rate</span><strong>95%</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#6366f1,#8b5cf6);width:95%"></div></div>
+                <div class="perf-row"><span>Completion</span><strong id="crLabel">–</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="crBar" style="background:linear-gradient(90deg,#10b981,#34d399);width:0%"></div></div>
+                <div class="perf-row"><span>Rating</span><strong>⭐ 4.7</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#f59e0b,#fbbf24);width:94%"></div></div>
+            </div>
+
+            <!-- Earnings -->
+            <div class="sb-section">
+                <div class="sb-title"><i class="fas fa-indian-rupee-sign"></i> Earnings</div>
+                <div class="earn-box">
+                    <div class="earn-num" id="earnT">₹0</div>
+                    <small>Total Earned (Completed)</small>
+                </div>
+                <div class="earn-rows">
+                    <div class="earn-row"><span>Pending Amount</span><strong id="earnP" style="color:#f59e0b;">₹0</strong></div>
+                    <div class="earn-row"><span>This Month</span><strong id="earnM">₹0</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="backend/api-service.js"></script>
+<script>
+let cu = {}, allBk = [], bkMap = {}, curFilter = 'all';
+const socket = io();
+
+// ── BOOT ─────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+    const userData = localStorage.getItem('currentUser');
+    if (!userData) { location.href = 'login.html'; return; }
+    const parsed = JSON.parse(userData);
+    cu = parsed.user || parsed;
+
+    if (!cu?.userId) { location.href = 'login.html'; return; }
+
+    // Join my personal room for private notifications
+    socket.emit('join', cu.userId);
+
+    const name = cu.fullName || 'Provider';
+    const svc  = cu.serviceType || 'Service Professional';
+    const ini  = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+
+    document.getElementById('tcName').textContent = name;
+    document.getElementById('navAvt').textContent = ini;
+    document.getElementById('navNm').textContent = name;
+    document.getElementById('heroAvt').textContent = ini;
+    document.getElementById('heroName').textContent = name;
+    document.getElementById('heroSvc').innerHTML = `<i class="fas fa-tools" style="margin-right:6px;color:#a5b4fc;"></i>${svc}`;
+    document.getElementById('heroRole').textContent = svc;
+
+    const saved = localStorage.getItem('avl_' + cu.userId) || 'available';
+    applyAvail(saved);
+    document.getElementById('availSel').value = saved;
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.profile-btn')) document.getElementById('dd').classList.remove('show');
+    });
+
+    // Socket listeners
+    socket.on('newBooking', (booking) => {
+        toast('🔔 New Booking Received!');
+        loadBk();
+    });
+
+    loadBk();
+});
+
+// ── LOAD BOOKINGS ─────────────────────────────────────────
+async function loadBk() {
+    try {
+        const response = await window.apiService.getProviderBookings(cu.userId);
+        if (response.success) {
+            allBk = response.data;
+            renderBk();
+            renderSched();
+            updateStats();
+            updateEarnings();
+        }
+    } catch (error) {
+        console.error('API Error:', error.message);
+        toast('❌ Error loading bookings');
+    }
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function filterBk(f, el) {
+    curFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    renderBk();
+}
+
+function renderBk() {
+    const area = document.getElementById('bkArea');
+    const badge = document.getElementById('bkBadge');
+    let bks = [...allBk];
+    if (curFilter === 'pending') bks = bks.filter(b=>['pending','confirmed','accepted'].includes(b.status));
+    if (curFilter === 'completed') bks = bks.filter(b=>b.status==='completed');
+
+    bkMap = {};
+    badge.textContent = allBk.length;
+
+    if (!bks.length) {
+        area.innerHTML = `<div class="empty"><i class="fas fa-calendar-xmark"></i><p>No bookings in this filter.</p></div>`;
+        return;
+    }
+
+    const ord = {pending:0,confirmed:1,accepted:2,in_progress:3,completed:4,rejected:5,cancelled:6};
+    bks.sort((a,b)=>(ord[a.status]??9)-(ord[b.status]??9)||new Date(b.createdAt)-new Date(a.createdAt));
+
+    area.innerHTML = bks.map(b => {
+        bkMap[b.bookingId] = b;
+        const s = b.status || 'pending';
+        const cls = s.replace(/_/g,'-');
+        const pri = ['pending','confirmed'].includes(s)?'hi':(s==='accepted'?'md':'lo');
+        return `
+        <div class="bk-card ${pri}" id="bk_${b.bookingId}">
+            <div class="bk-row1">
+                <div>
+                    <div class="bk-title">${b.serviceType||'Service'}</div>
+                    <div class="bk-sub">#${b.bookingId}</div>
+                </div>
+                <span class="status-tag s-${cls}">${s.replace(/_/g,' ')}</span>
+            </div>
+            <div class="bk-meta">
+                <div class="bk-meta-item"><i class="fas fa-user"></i>${b.customerName||'N/A'}</div>
+                <div class="bk-meta-item"><i class="fas fa-indian-rupee-sign"></i>₹${(b.serviceAmount||0).toLocaleString()}</div>
+                <div class="bk-meta-item"><i class="fas fa-calendar-days"></i>${b.preferredDate}</div>
+                <div class="bk-meta-item"><i class="fas fa-clock"></i>${(b.preferredTime||'').split('–')[0].trim()||'TBD'}</div>
+                <div class="bk-meta-item wide"><i class="fas fa-location-dot"></i>${b.serviceLocation||'N/A'}</div>
+            </div>
+            ${b.additionalNotes?`<div class="bk-note-box"><i class="fas fa-quote-left" style="margin-right:5px;opacity:0.5;"></i>${b.additionalNotes}</div>`:''}
+            <div class="bk-actions">
+                ${acts(b)}
+                <button class="abt view" onclick="showDetail('${b.bookingId}')"><i class="fas fa-eye"></i> View</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function acts(b) {
+    const s=b.status||'pending';
+    if (['pending','confirmed'].includes(s))
+        return `<button class="abt accept" onclick="chSt('${b.bookingId}','accepted')"><i class="fas fa-check"></i> Accept</button>
+                <button class="abt reject" onclick="chSt('${b.bookingId}','rejected')"><i class="fas fa-xmark"></i> Reject</button>`;
+    if (s==='accepted') return `<button class="abt start" onclick="chSt('${b.bookingId}','in_progress')"><i class="fas fa-play"></i> Start Job</button>`;
+    if (s==='in_progress') return `<button class="abt complete" onclick="chSt('${b.bookingId}','completed')"><i class="fas fa-check-double"></i> Mark Done</button>`;
+    return `<span class="abt ghost">${s.replace(/_/g,' ')}</span>`;
+}
+
+async function chSt(id, ns) {
+    const lbl = {accepted:'Accepted',rejected:'Rejected',in_progress:'Started',completed:'Completed'};
+    if (!confirm(`Confirm: Marking this booking as ${lbl[ns]||ns}?`)) return;
+    
+    try {
+        const response = await window.apiService.updateBookingStatus(id, ns);
+        if (response.success) {
+            toast('✅ ' + (lbl[ns] || ns) + ' successful!');
+            loadBk();
+        }
+    } catch (error) {
+        toast('❌ Error updating status');
+    }
+}
+
+function showDetail(id) {
+    const b = bkMap[id]; if(!b) return;
+    document.getElementById('detailBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div><h6>Customer</h6>
+                <p><b>Name:</b> ${b.customerName||'N/A'}</p>
+                <p><b>Location:</b> ${b.serviceLocation||'N/A'}</p>
+            </div>
+            <div><h6>Service</h6>
+                <p><b>Type:</b> ${b.serviceType||'N/A'}</p>
+                <p><b>Date:</b> ${b.preferredDate}</p>
+                <p><b>Time:</b> ${b.preferredTime||'N/A'}</p>
+                <p><b>Amount:</b> ₹${(b.serviceAmount||0).toLocaleString()}</p>
+                <p><b>Status:</b> <span class="status-tag s-${(b.status||'pending').replace(/_/g,'-')}">${(b.status||'pending').replace(/_/g,' ')}</span></p>
+            </div>
+        </div>
+        ${b.additionalNotes?`<h6>Notes</h6><p>${b.additionalNotes}</p>`:''}`;
+    document.getElementById('detailModal').classList.add('open');
+}
+
+function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
+
+function renderSched() {
+    const today = new Date().toISOString().split('T')[0];
+    const tb = allBk.filter(b=>b.preferredDate===today && !['cancelled','rejected'].includes(b.status));
+    const area = document.getElementById('schedArea');
+    if (!tb.length) { area.innerHTML='<p style="color:#94a3b8;font-size:0.82rem;">No bookings today.</p>'; return; }
+    area.innerHTML = tb.map(b=>`
+        <div class="sched-item">
+            <div class="sched-time">${(b.preferredTime||'').split('–')[0].trim()||'TBD'}</div>
+            <div style="width:2px;background:#e0e7ff;border-radius:1px;align-self:stretch;"></div>
+            <div class="sched-info"><strong>${b.serviceType||'Service'}</strong><small>${b.customerName} · ₹${b.serviceAmount||0}</small></div>
+        </div>`).join('');
+}
+
+function updateStats() {
+    const t=allBk.length, p=allBk.filter(b=>['pending','confirmed'].includes(b.status)).length,
+          a=allBk.filter(b=>['accepted','in_progress'].includes(b.status)).length, d=allBk.filter(b=>b.status==='completed').length;
+    document.getElementById('stT').textContent=t;
+    document.getElementById('stP').textContent=p;
+    document.getElementById('stA').textContent=a;
+    document.getElementById('stD').textContent=d;
+    if(t>0){const cr=Math.round(d/t*100);document.getElementById('crLabel').textContent=cr+'%';document.getElementById('crBar').style.width=cr+'%';}
+}
+
+function updateEarnings() {
+    const done=allBk.filter(b=>b.status==='completed'),pend=allBk.filter(b=>['accepted','confirmed','in_progress'].includes(b.status));
+    const te=done.reduce((s,b)=>s+(b.serviceAmount||0),0),tp=pend.reduce((s,b)=>s+(b.serviceAmount||0),0);
+    const mo = new Date().toISOString().slice(0, 7);
+    const tm = done.filter(b => (b.createdAt || '').startsWith(mo)).reduce((s, b) => s + (b.serviceAmount || 0), 0);
+    document.getElementById('earnT').textContent='₹'+te.toLocaleString();
+    document.getElementById('earnP').textContent='₹'+tp.toLocaleString();
+    document.getElementById('earnM').textContent='₹'+tm.toLocaleString();
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function toggleDrop(){document.getElementById('dd').classList.toggle('show');}
+function openAvailModal(){document.getElementById('availModal').classList.add('open');}
+function closeAvailModal(){document.getElementById('availModal').classList.remove('open');}
+function setAvail(s){
+    localStorage.setItem('avl_'+cu.userId,s);
+    applyAvail(s);
+    document.getElementById('availSel').value=s;
+    closeAvailModal();
+    toast('✅ Availability: '+s);
+}
+function applyAvail(s){
+    const dot=document.getElementById('availDot'),txt=document.getElementById('availText');
+    const m={available:['22c55e','Available'],busy:['f59e0b','Busy'],unavailable:['ef4444','Unavailable']};
+    const [c,l]=m[s]||m.available;
+    dot.style.background='#'+c; dot.className='avail-dot '+(s!=='available'?s:'');
+    txt.textContent=l;
+}
+
+function doLogout(){
+    localStorage.removeItem('currentUser');
+    location.href = 'login.html';
+}
+
+function toast(m){const t=document.getElementById('xt');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000);}
+</script>
+</body>
+</html>

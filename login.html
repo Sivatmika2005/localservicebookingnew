@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <style>
+        /* Keyframes for animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f8f9fa; /* Dark background to contrast the image */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .login-container {
+            width: 300px;
+            height: 400px;
+            background: url('your-image.jpg') no-repeat center center;
+            background-size: cover;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(44, 62, 80, 0.3);
+            overflow: hidden;
+            animation: fadeIn 0.8s ease-out; /* Main entry animation */
+        }
+
+        .overlay {
+            background: #2c3e50;/* Darker overlay for a sleek look */
+            backdrop-filter: blur(2px); /* Slight blur effect */
+            height: 100%;
+            padding: 30px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            color: white;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-weight:15cm;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 25px; /* Rounded pill shape */
+            background: rgba(255, 255, 255, 0.9);
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            background: #fff;
+            transform: scale(1.02);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background-color:#fff; /* Electric yellow/gold */
+            color:#2c3e50;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: transform 0.2s, background-color 0.2s;
+            
+        }
+
+        button:hover {
+            
+            background-color: #a5bcda;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 62, 80, 0.2);;
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.8em;
+        
+        }
+
+        a { color:white; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="overlay">
+        <h2>LOGIN</h2>
+        <div id="errorMessage" class="error-message"></div>
+        <form onsubmit="return loginSuccess(event)">
+            <div class="input-group">
+                <input type="text" id="username" placeholder="Username" required>
+            </div>
+            <div class="input-group">
+                <input type="password" id="password" placeholder="Password" required>
+            </div>
+            <button type="submit" id="loginBtn">Login</button>
+        </form>
+        <div class="links">
+            <a href="forgotpass.html">Forgot Password</a><br><br>
+            <a href="signup.html">Sign Up</a><br><br>
+            <small style="color: #a5bcda;">
+                <strong>Test Credentials:</strong><br>
+                Admin: admin/admin123<br>
+                Provider: provider/provider123<br>
+                Customer: customer/customer123
+            </small><br><br>
+            <button type="button" onclick="showRegisteredUsers()" style="background: transparent; border: 1px solid #a5bcda; color: #a5bcda; padding: 5px 10px; border-radius: 15px; font-size: 0.8em;">
+                Show Registered Users
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Include API Service -->
+<script src="backend/api-service.js"></script>
+
+<script>
+async function loginSuccess(event) {
+    event.preventDefault();
+    
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const loginBtn = document.getElementById('loginBtn');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    // Show loading state
+    loginBtn.classList.add('loading');
+    loginBtn.textContent = 'Logging in...';
+    errorMessage.style.display = 'none';
+    
+    try {
+        console.log('Attempting login with:', { username, password });
+        
+        // First try backend API if available
+        if (window.apiService) {
+            try {
+                let response;
+                
+                // Check for hardcoded credentials first
+                if (username === 'admin' && password === 'admin123') {
+                    response = await apiService.adminLogin(username, password);
+                } else {
+                    response = await apiService.login(username, password);
+                }
+                
+                if (response.success) {
+                    const user = response.data.user;
+                    alert(`Welcome ${user.fullName}!`);
+                    
+                    // Redirect based on user type
+                    switch (user.userType) {
+                        case 'admin':
+                            window.location.href = "admin_dashboard.html";
+                            break;
+                        case 'provider':
+                            window.location.href = "provider_dashboard.html";
+                            break;
+                        case 'customer':
+                            window.location.href = "home.html";
+                            break;
+                        default:
+                            window.location.href = "home.html";
+                    }
+                    return;
+                }
+            } catch (apiError) {
+                console.log('Backend not available, falling back to localStorage');
+            }
+        }
+        
+        // Fallback to localStorage logic
+        console.log('Using localStorage authentication');
+        
+        // Check hardcoded credentials
+        if (username === 'admin' && password === 'admin123') {
+            const adminUser = {
+                userId: 'ADMIN001',
+                fullName: 'Administrator',
+                username: 'admin',
+                userType: 'admin',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(adminUser));
+            alert("Admin Login successful!");
+            window.location.href = "admin_dashboard.html";
+            return;
+        }
+        
+        if (username === 'provider' && password === 'provider123') {
+            const providerUser = {
+                userId: 'PROV001',
+                fullName: 'Sample Provider',
+                username: 'provider',
+                userType: 'provider',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(providerUser));
+            alert("Provider Login successful!");
+            window.location.href = "provider_dashboard.html";
+            return;
+        }
+        
+        // Arun Kumar - Electrician Provider
+        if (username === 'arun' && password === 'arun123') {
+            const providerUser = {
+                userId: 'PROV002',
+                fullName: 'Arun Kumar',
+                username: 'arun',
+                userType: 'provider',
+                serviceType: 'Electrician',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(providerUser));
+            alert("Welcome Arun Kumar!");
+            window.location.href = "provider_dashboard.html";
+            return;
+        }
+        
+        // Michael Chen - Plumber Provider
+        if (username === 'michael' && password === 'michael123') {
+            const providerUser = {
+                userId: 'PROV003',
+                fullName: 'Michael Chen',
+                username: 'michael',
+                userType: 'provider',
+                serviceType: 'Plumber',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(providerUser));
+            alert("Welcome Michael Chen!");
+            window.location.href = "provider_dashboard.html";
+            return;
+        }
+        
+        // Ravi Kumar - Mechanic Provider
+        if (username === 'ravi' && password === 'ravi123') {
+            const providerUser = {
+                userId: 'PROV004',
+                fullName: 'Ravi Kumar',
+                username: 'ravi',
+                userType: 'provider',
+                serviceType: 'Mechanic',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(providerUser));
+            alert("Welcome Ravi Kumar!");
+            window.location.href = "provider_dashboard.html";
+            return;
+        }
+        
+        if (username === 'customer' && password === 'customer123') {
+            const customerUser = {
+                userId: 'CUST001',
+                fullName: 'Sample Customer',
+                username: 'customer',
+                userType: 'customer',
+                status: 'active'
+            };
+            localStorage.setItem('currentUser', JSON.stringify(customerUser));
+            alert("Customer Login successful!");
+            window.location.href = "home.html";
+            return;
+        }
+        
+        // Check registered users in localStorage
+        const users = JSON.parse(localStorage.getItem('users') || '[]');
+        console.log('Available users:', users);
+        
+        const user = users.find(u => u.username === username && u.password === password);
+        console.log('Found user:', user);
+        
+        if (user) {
+            // Store user info for session
+            const sessionUser = {
+                userId: user.userId,
+                fullName: user.fullName,
+                username: user.username,
+                userType: user.userType,
+                status: user.status || 'active',
+                email: user.email,
+                phone: user.phone
+            };
+            localStorage.setItem('currentUser', JSON.stringify(sessionUser));
+            alert(`Welcome ${user.fullName}!`);
+            
+            // Redirect based on user type
+            if (user.userType === 'provider') {
+                window.location.href = "provider_dashboard.html";
+            } else {
+                window.location.href = "home.html";
+            }
+            return;
+        }
+        
+        // If no user found
+        throw new Error('Invalid username or password!');
+        
+    } catch (error) {
+        console.error('Login error:', error);
+        errorMessage.textContent = error.message || 'Login failed. Please try again.';
+        errorMessage.style.display = 'block';
+        
+        // Reset button state
+        loginBtn.classList.remove('loading');
+        loginBtn.textContent = 'Login';
+    }
+    
+    return false;
+}
+
+async function showRegisteredUsers() {
+    try {
+        // Try backend API first
+        if (window.apiService) {
+            try {
+                const response = await apiService.getUsers({ limit: 50 });
+                
+                if (response.success && response.data.users.length > 0) {
+                    let userList = '=== REGISTERED USERS ===\n\n';
+                    
+                    response.data.users.forEach((user, index) => {
+                        userList += `${index + 1}. ${user.fullName}\n`;
+                        userList += `   Username: ${user.username}\n`;
+                        userList += `   Type: ${user.userType}\n`;
+                        userList += `   ID: ${user.userId}\n`;
+                        userList += `   Email: ${user.email}\n`;
+                        userList += `   Status: ${user.status}\n\n`;
+                    });
+                    
+                    alert(userList);
+                    return;
+                }
+            } catch (apiError) {
+                console.log('Backend not available, using localStorage');
+            }
+        }
+
+        // Fallback to localStorage
+        const users = JSON.parse(localStorage.getItem('users') || '[]');
+        const providers = JSON.parse(localStorage.getItem('providers') || '[]');
+        const customers = JSON.parse(localStorage.getItem('customers') || '[]');
+        
+        if (users.length === 0 && providers.length === 0 && customers.length === 0) {
+            alert('No registered users found. Please register a user first.');
+            return;
+        }
+        
+        let userList = '=== REGISTERED USERS ===\n\n';
+        
+        if (providers.length > 0) {
+            userList += `PROVIDERS (${providers.length}):\n`;
+            providers.forEach((provider, index) => {
+                userList += `${index + 1}. ${provider.businessName || provider.fullName}\n`;
+                userList += `   Username: ${provider.username}\n`;
+                userList += `   Category: ${provider.serviceCategory || 'General'}\n`;
+                userList += `   ID: ${provider.providerId || provider.userId}\n\n`;
+            });
+        }
+        
+        if (customers.length > 0) {
+            userList += `CUSTOMERS (${customers.length}):\n`;
+            customers.forEach((customer, index) => {
+                userList += `${index + 1}. ${customer.fullName}\n`;
+                userList += `   Username: ${customer.username}\n`;
+                userList += `   ID: ${customer.customerId || customer.userId}\n\n`;
+            });
+        }
+        
+        if (users.length > 0) {
+            userList += `USERS (${users.length}):\n`;
+            users.forEach((user, index) => {
+                userList += `${index + 1}. ${user.fullName}\n`;
+                userList += `   Username: ${user.username}\n`;
+                userList += `   Type: ${user.userType}\n`;
+                userList += `   ID: ${user.userId}\n\n`;
+            });
+        }
+        
+        alert(userList);
+        
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        alert('Failed to fetch registered users. Please try again.');
+    }
+}
+
+// Check if user is already logged in
+window.addEventListener('DOMContentLoaded', function() {
+    // Try API service first, then fallback to localStorage
+    let currentUser = null;
+    
+    if (window.apiService) {
+        currentUser = apiService.getCurrentUserFromStorage();
+    }
+    
+    if (!currentUser) {
+        currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    }
+    
+    if (currentUser && currentUser.userId) {
+        // User is already logged in, redirect to appropriate page
+        switch (currentUser.userType) {
+            case 'admin':
+                window.location.href = "admin_dashboard.html";
+                break;
+            case 'provider':
+                window.location.href = "provider_dashboard.html";
+                break;
+            case 'customer':
+                window.location.href = "home.html";
+                break;
+            default:
+                window.location.href = "home.html";
+        }
+    }
+});
+
+</script>
+
+</body>
+</html>

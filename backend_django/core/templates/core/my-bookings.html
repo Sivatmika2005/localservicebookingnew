@@ -1,0 +1,217 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - Local Service Provider</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="{% static 'core/js/session-manager.js' %}"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; min-height: 100vh; color: #2c3e50; }
+        header { display: flex; justify-content: space-between; padding: 15px 50px; background: #2c3e50; color: white; align-items: center; }
+        .logo { font-size: 22px; font-weight: 700; color: white; text-decoration: none; }
+        nav a { color: white; margin: 0 10px; text-decoration: none; }
+
+        .bookings-container { max-width: 1100px; margin: 40px auto; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); overflow: hidden; }
+        .bookings-header { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); color: white; padding: 35px 40px; text-align: center; }
+        .bookings-header h1 { font-size: 28px; margin-bottom: 8px; }
+        .bookings-header p { opacity: 0.85; }
+
+        .bookings-content { padding: 30px 40px; }
+
+        .stats-section { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 12px; padding: 20px; text-align: center; }
+        .stat-card i { font-size: 24px; color: #2c3e50; margin-bottom: 10px; }
+        .stat-value { font-size: 22px; font-weight: 700; color: #2c3e50; }
+        .stat-label { font-size: 13px; color: #6c757d; margin-top: 4px; }
+
+        .filter-tabs { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .filter-tab { background: #f8f9fa; border: 2px solid #e9ecef; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: 500; color: #6c757d; transition: all 0.2s; }
+        .filter-tab.active { background: #2c3e50; color: white; border-color: #2c3e50; }
+
+        .bookings-list { display: flex; flex-direction: column; gap: 15px; }
+        .booking-card { background: #f8f9fa; border-radius: 12px; padding: 20px; border: 1px solid #e9ecef; border-left: 4px solid #2c3e50; transition: box-shadow 0.2s; }
+        .booking-card:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+        .booking-card.status-Confirmed { border-left-color: #28a745; }
+        .booking-card.status-Pending { border-left-color: #ffc107; }
+        .booking-card.status-Completed { border-left-color: #17a2b8; }
+        .booking-card.status-Cancelled { border-left-color: #dc3545; opacity: 0.75; }
+
+        .booking-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .booking-id { font-size: 13px; color: #6c757d; }
+        .booking-provider { font-size: 18px; font-weight: 700; color: #2c3e50; }
+        .booking-service { font-size: 13px; color: #6c757d; }
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+        .badge-Confirmed { background: #d4edda; color: #155724; }
+        .badge-Pending { background: #fff3cd; color: #856404; }
+        .badge-Completed { background: #d1ecf1; color: #0c5460; }
+        .badge-Cancelled { background: #f8d7da; color: #721c24; }
+
+        .booking-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .detail-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #555; }
+        .detail-item i { color: #2c3e50; width: 16px; }
+
+        .booking-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .action-btn { padding: 7px 14px; border: none; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 5px; transition: opacity 0.2s; }
+        .action-btn:hover { opacity: 0.85; }
+        .btn-feedback { background: #28a745; color: white; }
+        .btn-view { background: #007bff; color: white; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: #6c757d; }
+        .empty-state i { font-size: 60px; color: #dee2e6; margin-bottom: 20px; }
+        .empty-state h3 { font-size: 22px; color: #2c3e50; margin-bottom: 10px; }
+        .empty-state a { display: inline-block; margin-top: 15px; background: #2c3e50; color: white; padding: 10px 25px; border-radius: 25px; text-decoration: none; font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .stats-section { grid-template-columns: 1fr 1fr; }
+            .bookings-content { padding: 20px; }
+            header { padding: 10px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
+    <nav>
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'my_profile' %}">My Profile</a>
+        <a href="{% url 'login' %}">Logout</a>
+    </nav>
+</header>
+
+<div class="bookings-container">
+    <div class="bookings-header">
+        <h1>My Bookings</h1>
+        <p>All your service bookings in one place</p>
+    </div>
+    <div class="bookings-content">
+        <div class="stats-section">
+            <div class="stat-card"><i class="fas fa-calendar-check"></i><div class="stat-value" id="statTotal">0</div><div class="stat-label">Total</div></div>
+            <div class="stat-card"><i class="fas fa-clock"></i><div class="stat-value" id="statPending">0</div><div class="stat-label">Pending</div></div>
+            <div class="stat-card"><i class="fas fa-check-circle"></i><div class="stat-value" id="statConfirmed">0</div><div class="stat-label">Confirmed</div></div>
+            <div class="stat-card"><i class="fas fa-star"></i><div class="stat-value" id="statCompleted">0</div><div class="stat-label">Completed</div></div>
+        </div>
+
+        <div class="filter-tabs">
+            <div class="filter-tab active" onclick="filterBy('all', this)"><i class="fas fa-list"></i> All</div>
+            <div class="filter-tab" onclick="filterBy('Pending', this)"><i class="fas fa-clock"></i> Pending</div>
+            <div class="filter-tab" onclick="filterBy('Confirmed', this)"><i class="fas fa-check"></i> Confirmed</div>
+            <div class="filter-tab" onclick="filterBy('Completed', this)"><i class="fas fa-check-double"></i> Completed</div>
+        </div>
+
+        <div class="bookings-list" id="bookingsList">
+            <div class="empty-state"><i class="fas fa-spinner fa-spin"></i><h3>Loading bookings...</h3></div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'core/js/api-service.js' %}"></script>
+<script>
+let allBookings = [];
+let currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', loadBookings);
+
+async function loadBookings() {
+    try {
+        const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!user) { window.location.href = "{% url 'login' %}"; return; }
+
+        let bookings = [];
+
+        // Try API
+        const token = localStorage.getItem('authToken');
+        if (token) {
+            const res = await fetch('/api/bookings/', {
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+            });
+            const data = await res.json();
+            if (data.success && data.bookings) {
+                bookings = data.bookings;
+            }
+        }
+
+        // Fallback: try by username
+        if (!bookings.length && user.username) {
+            const res = await fetch(`/api/bookings/customer/${user.username}/`);
+            const data = await res.json();
+            if (data.success) bookings = data.bookings || [];
+        }
+
+        allBookings = bookings;
+        updateStats();
+        renderBookings();
+    } catch(e) {
+        console.error(e);
+        document.getElementById('bookingsList').innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-exclamation-circle"></i>
+                <h3>Could not load bookings</h3>
+                <p>Please try refreshing the page.</p>
+            </div>`;
+    }
+}
+
+function updateStats() {
+    document.getElementById('statTotal').textContent = allBookings.length;
+    document.getElementById('statPending').textContent = allBookings.filter(b => b.status === 'Pending').length;
+    document.getElementById('statConfirmed').textContent = allBookings.filter(b => b.status === 'Confirmed').length;
+    document.getElementById('statCompleted').textContent = allBookings.filter(b => b.status === 'Completed').length;
+}
+
+function filterBy(filter, el) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderBookings();
+}
+
+function renderBookings() {
+    const list = document.getElementById('bookingsList');
+    const filtered = currentFilter === 'all' ? allBookings : allBookings.filter(b => b.status === currentFilter);
+
+    if (!filtered.length) {
+        list.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-calendar"></i>
+                <h3>No bookings found</h3>
+                <p>${currentFilter === 'all' ? "You haven't made any bookings yet." : `No ${currentFilter.toLowerCase()} bookings.`}</p>
+                <a href="{% url 'home' %}">Browse Services</a>
+            </div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(b => {
+        const providerName = b.provider_name || (b.provider && b.provider.name) || 'Service Provider';
+        const serviceType = b.provider_service || (b.provider && b.provider.service_type) || 'Service';
+        const statusClass = `status-${b.status}`;
+        const badgeClass = `badge-${b.status}`;
+        return `
+        <div class="booking-card ${statusClass}">
+            <div class="booking-top">
+                <div>
+                    <div class="booking-id">${b.bookingId || b.id || 'N/A'}</div>
+                    <div class="booking-provider">${providerName}</div>
+                    <div class="booking-service">${serviceType}</div>
+                </div>
+                <span class="status-badge ${badgeClass}">${b.status}</span>
+            </div>
+            <div class="booking-details">
+                <div class="detail-item"><i class="fas fa-calendar"></i> ${b.date || 'N/A'}</div>
+                <div class="detail-item"><i class="fas fa-clock"></i> ${b.time || 'N/A'}</div>
+                <div class="detail-item"><i class="fas fa-map-marker-alt"></i> ${b.address || 'N/A'}</div>
+                <div class="detail-item"><i class="fas fa-rupee-sign"></i> ₹${b.service_amount || 0}</div>
+            </div>
+            <div class="booking-actions">
+                ${b.status === 'Completed' ? `<button class="action-btn btn-feedback" onclick="window.location.href='/feedback.html?bookingId=${b.bookingId}'"><i class="fas fa-star"></i> Leave Feedback</button>` : ''}
+                <button class="action-btn btn-view" onclick="alert('Booking: ${b.bookingId}\\nStatus: ${b.status}\\nAmount: ₹${b.service_amount}')"><i class="fas fa-eye"></i> Details</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+</script>
+</body>
+</html>
