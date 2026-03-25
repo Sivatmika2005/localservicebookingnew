@@ -493,9 +493,13 @@
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <script src="{% static 'core/js/api-service.js' %}"></script>
     
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="{% static 'core/js/firebase-config.js' %}"></script>
+    
     <!-- Custom JavaScript -->
     <script>
-        const socket = io();
+        // const socket = io(); // Socket.io dependency missing, commenting out for now
         let allStats = { providers: 0, customers: 0, bookings: 0 };
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -518,9 +522,9 @@
         }
 
         function setupSocket() {
+            /* 
             socket.on('adminNewBooking', (booking) => {
                 showNotification(`🔔 New Booking! #${booking.bookingId} for ${booking.serviceType}`);
-                // Refresh relevant tables or stats
                 loadStats();
             });
 
@@ -532,6 +536,7 @@
             socket.on('adminBookingStatusChanged', (data) => {
                 showNotification(`🔄 Booking #${data.bookingId} status changed to ${data.status}`);
             });
+            */
         }
 
         function showNotification(msg) {
@@ -552,10 +557,12 @@
             alert(`Edit functionality for booking #${bookingId}`);
         }
 
+        function logout() {
             if (confirm("Are you sure you want to logout?")) {
                 localStorage.removeItem('currentUser');
                 window.location.href = "{% url 'login' %}";
             }
+        }
     </script>
 {% include "core/chatbot_include.html" %}
 </body>

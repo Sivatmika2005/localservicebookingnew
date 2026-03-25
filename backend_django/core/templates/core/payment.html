@@ -637,7 +637,7 @@ nav a:hover {
     <nav>
         <a href="{% url 'home' %}">Home</a>
         <a href="{% url 'home' %}#services">Services</a>
-        <a href="about.html">About</a>
+        <a href="{% url 'about' %}">About</a>
         <a href="{% url 'home' %}#contact">Contact</a>
         <a href="{% url 'login' %}">Login</a>
     </nav>
@@ -818,6 +818,7 @@ nav a:hover {
 
 <script src="{% static 'core/js/session-manager.js' %}"></script>
 <script src="{% static 'core/js/api-service.js' %}"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 let selectedPaymentMethod = null;
 let currentBookingId = null;
@@ -877,23 +878,23 @@ function selectPaymentMethod(method) {
 
 function processPayment(method) {
     const amount = document.getElementById('totalAmount').textContent.replace(/[^0-9.]/g, '');
-    const providerName = document.getElementById('providerName').textContent;
+    const providerName = document.getElementById('providerName').textContent || 'Local Provider';
     let appColor = '#333', appName = 'UPI App';
     if (method === 'googlepay') { appColor = '#4285F4'; appName = 'Google Pay'; }
     if (method === 'phonepe')   { appColor = '#5f259f'; appName = 'PhonePe'; }
     if (method === 'paytm')     { appColor = '#002970'; appName = 'Paytm'; }
 
-    // Use backend-generated QR if available, else fallback
-    const qrSrc = window._qrBase64
-        ? `data:image/png;base64,${window._qrBase64}`
-        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(window._upiUrl || '')}`;
+    // Dyanmically generate UPI string
+    // "sivatmika0206@okicici for now use this upi id for payment and while i deploy i need the providers id"
+    const upiId = 'sivatmika0206@okicici'; 
+    const upiStr = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(providerName)}&am=${amount}&cu=INR`;
 
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.97);z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;';
     overlay.innerHTML = `
         <h3 style="color:#2c3e50;margin-bottom:20px;">Pay with ${appName}</h3>
         <div style="background:white;padding:20px;border-radius:15px;box-shadow:0 4px 15px rgba(0,0,0,0.1);margin-bottom:20px;text-align:center;">
-            <img src="${qrSrc}" alt="UPI QR Code" style="width:200px;height:200px;margin-bottom:15px;">
+            <div id="qrCodeContainer" style="width:200px;height:200px;margin: 0 auto 15px;"></div>
             <div style="font-size:24px;font-weight:700;color:#2c3e50;">₹${amount}</div>
             <div style="font-size:14px;color:#6c757d;margin-top:5px;">Scan with any UPI App</div>
         </div>
@@ -907,6 +908,15 @@ function processPayment(method) {
     `;
     document.body.appendChild(overlay);
 
+    new QRCode(document.getElementById("qrCodeContainer"), {
+        text: upiStr,
+        width: 200,
+        height: 200,
+        colorDark : "#000000",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.H
+    });
+
     document.getElementById('simulateSuccessBtn').addEventListener('click', () => {
         overlay.remove();
         completeBooking('online', method);
@@ -914,7 +924,9 @@ function processPayment(method) {
     document.getElementById('cancelPaymentOverlayBtn').addEventListener('click', () => overlay.remove());
 
     // Try deep link on mobile
-    try { window.location.href = window._upiUrl || ''; } catch(e) {}
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+        try { window.location.href = upiStr; } catch(e) {}
+    }
 }
 
 async function completeBooking(paymentMethod, paymentType) {

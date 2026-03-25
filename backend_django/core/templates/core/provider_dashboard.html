@@ -457,8 +457,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
     if (!cu?.userId) { location.href = "{% url 'login' %}"; return; }
 
-    // Poll for new bookings every 30 seconds
-    setInterval(loadBk, 30000);
+    // Poll for new bookings every 5 seconds for real-time vibe
+    setInterval(loadBk, 5000);
 
     const name = cu.fullName || 'Provider';
     const svc  = cu.serviceType || 'Service Professional';
