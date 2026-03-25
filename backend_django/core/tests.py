@@ -2,7 +2,7 @@ from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 from rest_framework import status
-from .models import User, ServiceProvider, Booking, Feedback, OTP
+from .models import User, ServiceProvider, Booking, Feedback, OTP, ChatbotBooking
 
 User = get_user_model()
 
@@ -248,3 +248,41 @@ class ModelTests(TestCase):
         otp.created_at = timezone.now() - datetime.timedelta(minutes=15)
         otp.save()
         self.assertTrue(otp.is_expired())
+
+
+class ChatbotTests(APITestCase):
+    """Test chatbot state machine and booking."""
+
+    def test_chatbot_intent_detection(self):
+        """Test that keywords trigger the correct service."""
+        # Electrician
+        response = self.client.post('/api/chatbot', {'message': 'my fan is broken'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('Electrician', response.data['reply'])
+        self.assertEqual(response.data['state'], 'COLLECTING_NAME')
+
+    def test_chatbot_booking_flow(self):
+        """Test full step-by-step booking flow."""
+        # 1. Start with intent
+        self.client.post('/api/chatbot', {'message': 'plumber for leak'}, format='json')
+        
+        # 2. Provide name
+        response = self.client.post('/api/chatbot', {'message': 'John Doe'}, format='json')
+        self.assertEqual(response.data['state'], 'COLLECTING_PHONE')
+        
+        # 3. Provide phone
+        response = self.client.post('/api/chatbot', {'message': '9876543210'}, format='json')
+        self.assertEqual(response.data['state'], 'COLLECTING_ADDRESS')
+        
+        # 4. Provide address and finalize
+        response = self.client.post('/api/chatbot', {'message': '123 Chatbot Lane'}, format='json')
+        self.assertEqual(response.data['state'], 'INITIAL')
+        self.assertIn('received', response.data['reply'].lower())
+        
+        # Check if record exists
+        self.assertTrue(ChatbotBooking.objects.filter(name='John Doe', service_type='Plumber').exists())
+
+    def test_chatbot_faq(self):
+        """Test FAQ responses."""
+        response = self.client.post('/api/chatbot', {'message': 'what are your working hours?'}, format='json')
+        self.assertIn('9 AM to 8 PM', response.data['reply'])

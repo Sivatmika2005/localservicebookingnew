@@ -48,9 +48,12 @@ urlpatterns = [
     path('api/feedback/provider/<str:provider_id>', views.api_provider_feedback),
     path('api/feedback/provider/<str:provider_id>/', views.api_provider_feedback),
 
-    # ── Payment QR ────────────────────────────────────────────────────────────
     path('api/payment/qr/', views.api_payment_qr),
     path('api/payment/qr', views.api_payment_qr),
+
+    # ── Chatbot ───────────────────────────────────────────────────────────────
+    path('api/chatbot/', views.api_chatbot),
+    path('api/chatbot', views.api_chatbot),
 
     # ── Page routes ───────────────────────────────────────────────────────────
     path('', views.home_view, name='home'),

@@ -143,16 +143,7 @@
         </form>
         <div class="links">
             <a href="forgotpass.html">Forgot Password</a><br><br>
-            <a href="signup.html">Sign Up</a><br><br>
-            <small style="color: #a5bcda;">
-                <strong>Test Credentials:</strong><br>
-                Admin: admin/admin123<br>
-                Provider: provider/provider123<br>
-                Customer: customer/customer123
-            </small><br><br>
-            <button type="button" onclick="showRegisteredUsers()" style="background: transparent; border: 1px solid #a5bcda; color: #a5bcda; padding: 5px 10px; border-radius: 15px; font-size: 0.8em;">
-                Show Registered Users
-            </button>
+            <a href="signup.html">Sign Up</a>
         </div>
     </div>
 </div>
@@ -182,12 +173,7 @@ async function loginSuccess(event) {
             try {
                 let response;
                 
-                // Check for hardcoded credentials first
-                if (username === 'admin' && password === 'admin123') {
-                    response = await apiService.adminLogin(username, password);
-                } else {
-                    response = await apiService.login(username, password);
-                }
+                response = await apiService.login(username, password);
                 
                 if (response.success) {
                     const user = response.data.user;
@@ -217,96 +203,6 @@ async function loginSuccess(event) {
         // Fallback to localStorage logic
         console.log('Using localStorage authentication');
         
-        // Check hardcoded credentials
-        if (username === 'admin' && password === 'admin123') {
-            const adminUser = {
-                userId: 'ADMIN001',
-                fullName: 'Administrator',
-                username: 'admin',
-                userType: 'admin',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(adminUser));
-            alert("Admin Login successful!");
-            window.location.href = "admin_dashboard.html";
-            return;
-        }
-        
-        if (username === 'provider' && password === 'provider123') {
-            const providerUser = {
-                userId: 'PROV001',
-                fullName: 'Sample Provider',
-                username: 'provider',
-                userType: 'provider',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(providerUser));
-            alert("Provider Login successful!");
-            window.location.href = "provider_dashboard.html";
-            return;
-        }
-        
-        // Arun Kumar - Electrician Provider
-        if (username === 'arun' && password === 'arun123') {
-            const providerUser = {
-                userId: 'PROV002',
-                fullName: 'Arun Kumar',
-                username: 'arun',
-                userType: 'provider',
-                serviceType: 'Electrician',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(providerUser));
-            alert("Welcome Arun Kumar!");
-            window.location.href = "provider_dashboard.html";
-            return;
-        }
-        
-        // Michael Chen - Plumber Provider
-        if (username === 'michael' && password === 'michael123') {
-            const providerUser = {
-                userId: 'PROV003',
-                fullName: 'Michael Chen',
-                username: 'michael',
-                userType: 'provider',
-                serviceType: 'Plumber',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(providerUser));
-            alert("Welcome Michael Chen!");
-            window.location.href = "provider_dashboard.html";
-            return;
-        }
-        
-        // Ravi Kumar - Mechanic Provider
-        if (username === 'ravi' && password === 'ravi123') {
-            const providerUser = {
-                userId: 'PROV004',
-                fullName: 'Ravi Kumar',
-                username: 'ravi',
-                userType: 'provider',
-                serviceType: 'Mechanic',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(providerUser));
-            alert("Welcome Ravi Kumar!");
-            window.location.href = "provider_dashboard.html";
-            return;
-        }
-        
-        if (username === 'customer' && password === 'customer123') {
-            const customerUser = {
-                userId: 'CUST001',
-                fullName: 'Sample Customer',
-                username: 'customer',
-                userType: 'customer',
-                status: 'active'
-            };
-            localStorage.setItem('currentUser', JSON.stringify(customerUser));
-            alert("Customer Login successful!");
-            window.location.href = "home.html";
-            return;
-        }
         
         // Check registered users in localStorage
         const users = JSON.parse(localStorage.getItem('users') || '[]');
@@ -354,81 +250,7 @@ async function loginSuccess(event) {
     return false;
 }
 
-async function showRegisteredUsers() {
-    try {
-        // Try backend API first
-        if (window.apiService) {
-            try {
-                const response = await apiService.getUsers({ limit: 50 });
-                
-                if (response.success && response.data.users.length > 0) {
-                    let userList = '=== REGISTERED USERS ===\n\n';
-                    
-                    response.data.users.forEach((user, index) => {
-                        userList += `${index + 1}. ${user.fullName}\n`;
-                        userList += `   Username: ${user.username}\n`;
-                        userList += `   Type: ${user.userType}\n`;
-                        userList += `   ID: ${user.userId}\n`;
-                        userList += `   Email: ${user.email}\n`;
-                        userList += `   Status: ${user.status}\n\n`;
-                    });
-                    
-                    alert(userList);
-                    return;
-                }
-            } catch (apiError) {
-                console.log('Backend not available, using localStorage');
-            }
-        }
 
-        // Fallback to localStorage
-        const users = JSON.parse(localStorage.getItem('users') || '[]');
-        const providers = JSON.parse(localStorage.getItem('providers') || '[]');
-        const customers = JSON.parse(localStorage.getItem('customers') || '[]');
-        
-        if (users.length === 0 && providers.length === 0 && customers.length === 0) {
-            alert('No registered users found. Please register a user first.');
-            return;
-        }
-        
-        let userList = '=== REGISTERED USERS ===\n\n';
-        
-        if (providers.length > 0) {
-            userList += `PROVIDERS (${providers.length}):\n`;
-            providers.forEach((provider, index) => {
-                userList += `${index + 1}. ${provider.businessName || provider.fullName}\n`;
-                userList += `   Username: ${provider.username}\n`;
-                userList += `   Category: ${provider.serviceCategory || 'General'}\n`;
-                userList += `   ID: ${provider.providerId || provider.userId}\n\n`;
-            });
-        }
-        
-        if (customers.length > 0) {
-            userList += `CUSTOMERS (${customers.length}):\n`;
-            customers.forEach((customer, index) => {
-                userList += `${index + 1}. ${customer.fullName}\n`;
-                userList += `   Username: ${customer.username}\n`;
-                userList += `   ID: ${customer.customerId || customer.userId}\n\n`;
-            });
-        }
-        
-        if (users.length > 0) {
-            userList += `USERS (${users.length}):\n`;
-            users.forEach((user, index) => {
-                userList += `${index + 1}. ${user.fullName}\n`;
-                userList += `   Username: ${user.username}\n`;
-                userList += `   Type: ${user.userType}\n`;
-                userList += `   ID: ${user.userId}\n\n`;
-            });
-        }
-        
-        alert(userList);
-        
-    } catch (error) {
-        console.error('Error fetching users:', error);
-        alert('Failed to fetch registered users. Please try again.');
-    }
-}
 
 // Check if user is already logged in
 window.addEventListener('DOMContentLoaded', function() {

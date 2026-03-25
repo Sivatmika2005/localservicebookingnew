@@ -93,3 +93,15 @@ class Feedback(models.Model):
 
     def __str__(self):
         return f"Feedback from {self.user.username} for {self.provider.name}"
+
+
+class ChatbotBooking(models.Model):
+    """Specific table for chatbot leads as requested by user."""
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20)
+    service_type = models.CharField(max_length=50)
+    address = models.TextField()
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Chatbot Lead: {self.name} ({self.service_type})"

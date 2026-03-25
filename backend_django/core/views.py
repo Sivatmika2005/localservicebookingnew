@@ -24,7 +24,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 import qrcode
 
-from .models import User, ServiceProvider, Booking, Feedback, OTP
+from .models import User, ServiceProvider, Booking, Feedback, OTP, ChatbotBooking
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer,
     ServiceProviderSerializer, BookingSerializer, FeedbackSerializer,
@@ -523,6 +523,138 @@ def api_provider_feedback(request, provider_id):
     feedbacks = Feedback.objects.filter(provider=provider).select_related('user')
     return Response({'success': True, 'avg_rating': provider.average_rating(),
                      'data': FeedbackSerializer(feedbacks, many=True).data})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Chatbot API
+# ─────────────────────────────────────────────────────────────────────────────
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_chatbot(request):
+    """
+    State-based chatbot logic.
+    States: INITIAL, COLLECTING_NAME, COLLECTING_PHONE, COLLECTING_SERVICE, COLLECTING_ADDRESS
+    """
+    message = request.data.get('message', '').lower().strip()
+    session_state = request.session.get('chatbot_state', 'INITIAL')
+
+    # Handle clear chat/reset
+    if 'clear chat' in message:
+        request.session['chatbot_state'] = 'INITIAL'
+        for key in ['chatbot_temp_name', 'chatbot_temp_phone', 'chatbot_temp_service']:
+            if key in request.session: del request.session[key]
+        return Response({'success': True, 'reply': 'Chat state reset.', 'state': 'INITIAL'})
+    
+    # ── FAQ Support ──────────────────
+    faq_map = {
+        'working hours': "We are available from 9 AM to 8 PM, Monday to Saturday.",
+        'hours': "We are available from 9 AM to 8 PM, Monday to Saturday.",
+        'cost': "Service costs vary. Electricians start at ₹450/hr, Plumbers at ₹350/hr, and Mechanics at ₹550/hr.",
+        'price': "Service costs vary. Electricians start at ₹450/hr, Plumbers at ₹350/hr, and Mechanics at ₹550/hr.",
+        'areas': "We currently cover Chennai, Bangalore, Mumbai, Delhi, Hyderabad, and Pune.",
+        'location': "We currently cover Chennai, Bangalore, Mumbai, Delhi, Hyderabad, and Pune.",
+    }
+    
+    for key, val in faq_map.items():
+        if key in message:
+            return Response({
+                'success': True,
+                'reply': val,
+                'state': session_state
+            })
+
+    # ── State Machine ────────────────
+    if session_state == 'INITIAL':
+        # Intent Detection
+        if any(kw in message for kw in ['fan', 'light', 'electrician', 'wiring']):
+            request.session['chatbot_state'] = 'COLLECTING_NAME'
+            request.session['chatbot_temp_service'] = 'Electrician'
+            return Response({
+                'success': True,
+                'reply': "I can help with that! Let's get you an Electrician. First, what is your name?",
+                'state': 'COLLECTING_NAME'
+            })
+        elif any(kw in message for kw in ['pipe', 'leak', 'water', 'plumber', 'tap']):
+            request.session['chatbot_state'] = 'COLLECTING_NAME'
+            request.session['chatbot_temp_service'] = 'Plumber'
+            return Response({
+                'success': True,
+                'reply': "Sure, a Plumber can fix that. What is your name?",
+                'state': 'COLLECTING_NAME'
+            })
+        elif any(kw in message for kw in ['bike', 'car', 'repair', 'mechanic', 'engine']):
+            request.session['chatbot_state'] = 'COLLECTING_NAME'
+            request.session['chatbot_temp_service'] = 'Mechanic'
+            return Response({
+                'success': True,
+                'reply': "Our Mechanics are ready. Please tell me your name to start the booking.",
+                'state': 'COLLECTING_NAME'
+            })
+        elif 'book' in message or 'service' in message:
+            return Response({
+                'success': True,
+                'reply': "What service do you need? (Electrician, Plumber, or Mechanic)",
+                'quick_replies': ['Electrician', 'Plumber', 'Mechanic'],
+                'state': 'INITIAL'
+            })
+        else:
+            return Response({
+                'success': True,
+                'reply': "Hi! I can help you find services like Electrician, Plumber, or Mechanic. What do you need?",
+                'quick_replies': ['Electrician', 'Plumber', 'Mechanic'],
+                'state': 'INITIAL'
+            })
+
+    elif session_state == 'COLLECTING_NAME':
+        request.session['chatbot_temp_name'] = message.title()
+        request.session['chatbot_state'] = 'COLLECTING_PHONE'
+        return Response({
+            'success': True,
+            'reply': f"Thanks, {message.title()}. What is your phone number?",
+            'state': 'COLLECTING_PHONE'
+        })
+
+    elif session_state == 'COLLECTING_PHONE':
+        # Simple validation
+        if not any(c.isdigit() for c in message) or len(message) < 10:
+             return Response({
+                'success': True,
+                'reply': "Please provide a valid 10-digit phone number.",
+                'state': 'COLLECTING_PHONE'
+            })
+        request.session['chatbot_temp_phone'] = message
+        request.session['chatbot_state'] = 'COLLECTING_ADDRESS'
+        return Response({
+            'success': True,
+            'reply': "Almost done! Where should we send the professional? (Please provide your address)",
+            'state': 'COLLECTING_ADDRESS'
+        })
+
+    elif session_state == 'COLLECTING_ADDRESS':
+        # Finalize booking
+        name = request.session.get('chatbot_temp_name')
+        phone = request.session.get('chatbot_temp_phone')
+        service = request.session.get('chatbot_temp_service')
+        address = message.title()
+        
+        ChatbotBooking.objects.create(
+            name=name, phone=phone, service_type=service, address=address
+        )
+        
+        # Reset session
+        request.session['chatbot_state'] = 'INITIAL'
+        for key in ['chatbot_temp_name', 'chatbot_temp_phone', 'chatbot_temp_service']:
+            if key in request.session: del request.session[key]
+            
+        return Response({
+            'success': True,
+            'reply': f"Excellent! Your booking request for an {service} has been received. Our team will call you at {phone} shortly. Do you need anything else?",
+            'quick_replies': ['Working Hours', 'Service Cost', 'Clear Chat'],
+            'state': 'INITIAL'
+        })
+
+    return Response({'success': False, 'message': 'Unknown state'})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
