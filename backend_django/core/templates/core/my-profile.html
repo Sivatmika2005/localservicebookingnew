@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile - Local Service Provider</title>
+    <title>My Profile - Local Man Power Service Provider</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <style>
@@ -13,7 +13,46 @@
 
         header { display: flex; justify-content: space-between; padding: 15px 50px; background: #2c3e50; color: white; align-items: center; }
         .logo { font-size: 1.5rem; font-weight: 700; color: white; text-decoration: none; }
-        nav a { color: white; text-decoration: none; margin-left: 20px; }
+        nav { display: flex; align-items: center; }
+        nav > a { color: white; text-decoration: none; margin-left: 20px; font-weight: 500; transition: opacity 0.2s; }
+        nav > a:hover { opacity: 0.8; }
+        
+        /* Dropdown Styles */
+        .profile-btn {
+            display: flex; align-items: center; gap: 9px; cursor: pointer;
+            padding: 5px 10px; border-radius: 25px; transition: background 0.2s; position: relative;
+            margin-left: 20px;
+        }
+        .profile-btn:hover { background: rgba(255,255,255,0.08); }
+        .profile-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem; color: white;
+        }
+        .profile-btn span { color: #e2e8f0; font-size: 0.85rem; font-weight: 500; }
+        .profile-btn > i { color: #94a3b8; font-size: 0.7rem; transition: transform 0.2s; }
+        .profile-btn.active > i { transform: rotate(180deg); }
+        
+        .dropdown-menu-custom {
+            display: none; position: absolute; top: 100%; right: 0; margin-top: 10px;
+            background: white; border-radius: 12px; min-width: 210px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 9999; overflow: visible;
+            border: 1px solid #f1f5f9;
+        }
+        .dropdown-menu-custom.show { display: block !important; animation: slideDown 0.2s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-menu-custom a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 18px; color: #374151; font-size: 0.9rem; font-weight: 500; text-decoration: none;
+            transition: all 0.15s; text-align: left; margin-left: 0;
+        }
+        .dropdown-menu-custom a:hover { background: #f8fafc; color: #1e293b; }
+        .dropdown-menu-custom a i { color: #6366f1; width: 22px; font-size: 1rem; text-align: center; }
+        .dropdown-menu-custom a.logout { color: #ef4444; }
+        .dropdown-menu-custom a.logout:hover { background: #fee2e2; color: #b91c1c; }
+        .dropdown-menu-custom a.logout i { color: #ef4444; }
+        .dropdown-divider { height: 1px; background: #f1f5f9; margin: 4px 0; }
 
         .profile-container { max-width: 800px; margin: 40px auto; padding: 20px; }
 
@@ -73,13 +112,77 @@
 <body>
 
 <header>
-    <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
+    <a href="{% url 'home' %}" class="logo">Local Man Power<span> Service Provider</span></a>
     <nav>
-        <a href="{% url 'home' %}">Home</a>
-        <a href="{% url 'my_bookings' %}">My Bookings</a>
-        <a href="{% url 'login' %}">Logout</a>
+        <a href="{% url 'home' %}" id="navHome">Home</a>
+        
+        <div class="user-profile">
+            <div class="profile-btn" onclick="toggleDrop()">
+                <div class="profile-avatar" id="navAvt">U</div>
+                <span id="navNm">User</span>
+                <i class="fas fa-chevron-down"></i>
+                <div class="dropdown-menu-custom" id="dd">
+                    <div class="dd-header" style="padding: 16px 18px; border-bottom: 1px solid #f1f5f9; cursor: default;">
+                        <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddName">User</div>
+                        <div style="color: #64748b; font-size: 0.8rem; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddEmail">user@example.com</div>
+                    </div>
+                    <a href="{% url 'provider_dashboard' %}" id="ddDashboard" style="display:none;"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                    <a href="{% url 'my_profile' %}"><i class="fas fa-user-circle"></i> My Profile</a>
+                    <a href="{% url 'my_bookings' %}" id="ddMyBookings"><i class="fas fa-list"></i> My Bookings</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="logout" href="#" onclick="doLogout();return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+        </div>
     </nav>
 </header>
+
+<script>
+// Show dashboard link for providers
+(function() {
+    try {
+        const u = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        if (u.userType === 'provider') {
+            document.getElementById('ddDashboard').style.display = 'flex';
+            document.getElementById('ddMyBookings').href = "{% url 'provider_dashboard' %}";
+        } else if (u.userType === 'admin') {
+            const dashLink = document.getElementById('ddDashboard');
+            dashLink.style.display = 'flex';
+            dashLink.href = "{% url 'admin_dashboard' %}";
+            document.getElementById('ddMyBookings').style.display = 'none';
+            const navHome = document.getElementById('navHome');
+            if (navHome) navHome.style.display = 'none';
+        }
+        // Set initials, name, and email right away if possible
+        if (u) {
+            const nm = u.fullName || u.first_name || u.username || 'User';
+            const em = u.email || 'user@example.com';
+            document.getElementById('navNm').textContent = nm;
+            document.getElementById('ddName').textContent = nm;
+            document.getElementById('ddEmail').textContent = em;
+            document.getElementById('navAvt').textContent = nm.substring(0,2).toUpperCase();
+        }
+    } catch(e) {}
+})();
+function toggleDrop(){
+    const dd = document.getElementById('dd');
+    dd.classList.toggle('show');
+    document.querySelector('.profile-btn').classList.toggle('active');
+}
+document.addEventListener('click', e => {
+    const dd = document.getElementById('dd');
+    const pb = document.querySelector('.profile-btn');
+    if (pb && dd && !e.target.closest('.profile-btn') && !e.target.closest('.dropdown-menu-custom')) {
+        dd.classList.remove('show');
+        pb.classList.remove('active');
+    }
+});
+function doLogout(){
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('authToken');
+    location.href = "{% url 'login' %}";
+}
+</script>
 
 <div class="profile-container">
     <div class="profile-card">
@@ -123,7 +226,7 @@
                 </div>
 
                 <div class="profile-actions">
-                    <a href="{% url 'home' %}" class="action-btn btn-back"><i class="fas fa-arrow-left"></i> Back</a>
+                    <a href="{% url 'home' %}" class="action-btn btn-back" id="btnBack"><i class="fas fa-arrow-left"></i> Back</a>
                     <button class="action-btn btn-edit" onclick="showEditForm()"><i class="fas fa-edit"></i> Edit Profile</button>
                 </div>
             </div>
@@ -159,6 +262,10 @@
                     <div class="form-group" id="ePhoneProviderField" style="display:none;">
                         <label>Business Phone</label>
                         <input type="text" id="eBusinessPhone" placeholder="Business contact number">
+                    </div>
+                    <div class="form-group" id="eUpiField" style="display:none;">
+                        <label>UPI ID</label>
+                        <input type="text" id="eUpiId" placeholder="e.g. yourname@upi">
                     </div>
                     <div class="form-group full" id="eDescField" style="display:none;">
                         <label>Description</label>
@@ -225,7 +332,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 function renderView() {
     const u = currentUser;
     const fullName = u.fullName || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username;
-    const profileImg = u.profileImage || u.profile_picture || `https://picsum.photos/seed/${u.username || 'user'}/120/120`;
+    // profile_picture is set by backend to the media URL of the uploaded image
+    const profileImg = u.profile_picture || `https://picsum.photos/seed/${u.username || 'user'}/120/120`;
     
     document.getElementById('avatarImg').src = profileImg;
     document.getElementById('eImagePreview').src = profileImg;
@@ -240,11 +348,25 @@ function renderView() {
     document.getElementById('vPhone').textContent = u.phone || '—';
 
     const isProvider = (u.userType || u.user_type) === 'provider';
+    const isAdmin = (u.userType || u.user_type) === 'admin';
+    
     if (isProvider) {
         document.getElementById('vProviderRow').style.display = 'flex';
         document.getElementById('vPriceRow').style.display = 'flex';
         document.getElementById('vLocation').textContent = u.location || '—';
         document.getElementById('vPrice').textContent = u.price ? `₹${u.price}/hr` : '—';
+        
+        const navHome = document.getElementById('navHome');
+        if (navHome) navHome.style.display = 'none';
+        
+        const btnBack = document.getElementById('btnBack');
+        if (btnBack) btnBack.href = "{% url 'provider_dashboard' %}";
+    } else if (isAdmin) {
+        const navHome = document.getElementById('navHome');
+        if (navHome) navHome.style.display = 'none';
+        
+        const btnBack = document.getElementById('btnBack');
+        if (btnBack) btnBack.href = "{% url 'admin_dashboard' %}";
     }
 }
 
@@ -261,10 +383,12 @@ function showEditForm() {
         document.getElementById('eProviderFields').style.display = 'block';
         document.getElementById('ePriceField').style.display = 'block';
         document.getElementById('ePhoneProviderField').style.display = 'block';
+        document.getElementById('eUpiField').style.display = 'block';
         document.getElementById('eDescField').style.display = 'block';
         document.getElementById('eLocation').value = u.location || '';
         document.getElementById('ePrice').value = u.price || '';
         document.getElementById('eBusinessPhone').value = u.phone || '';
+        document.getElementById('eUpiId').value = u.upi_id || (u.providerProfile && u.providerProfile.upi_id) || '';
         document.getElementById('eDescription').value = u.description || '';
     }
 
@@ -280,22 +404,42 @@ function hideEditForm() {
 
 async function saveProfile() {
     const msgEl = document.getElementById('statusMsg');
-    
-    let profilePicUrl = document.getElementById('eProfilePicUrl').value;
     const fileInput = document.getElementById('eProfilePic');
-    
-    // Check if new image is uploaded
+    const token = localStorage.getItem('authToken');
+    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+    // Upload image first if a new file was selected
     if (fileInput.files.length > 0) {
-        const file = fileInput.files[0];
-        const storageRef = firebase.storage().ref(`profiles/${currentUser.userId || Date.now()}_${file.name}`);
-        
         msgEl.textContent = 'Uploading image... Please wait.';
         msgEl.className = 'msg success';
-        
+
+        const formData = new FormData();
+        formData.append('profile_image', fileInput.files[0]);
+
         try {
-            const snapshot = await storageRef.put(file);
-            profilePicUrl = await snapshot.ref.getDownloadURL();
-            document.getElementById('eProfilePicUrl').value = profilePicUrl;
+            const uploadRes = await fetch('/api/profile/upload-image/', {
+                method: 'POST',
+                headers: headers,
+                body: formData,
+            });
+            const uploadData = await uploadRes.json();
+            if (uploadData.success) {
+                document.getElementById('eProfilePicUrl').value = uploadData.profile_picture;
+                document.getElementById('avatarImg').src = uploadData.profile_picture;
+                document.getElementById('eImagePreview').src = uploadData.profile_picture;
+                // Update localStorage
+                if (currentUser) {
+                    currentUser.profile_picture = uploadData.profile_picture;
+                    const stored = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                    if (stored.user) stored.user.profile_picture = uploadData.profile_picture;
+                    else stored.profile_picture = uploadData.profile_picture;
+                    localStorage.setItem('currentUser', JSON.stringify(stored));
+                }
+            } else {
+                msgEl.textContent = 'Image upload failed. Please try again.';
+                msgEl.className = 'msg error';
+                return;
+            }
         } catch (err) {
             console.error('Image upload failed:', err);
             msgEl.textContent = 'Image upload failed. Please try again.';
@@ -309,7 +453,7 @@ async function saveProfile() {
         last_name: document.getElementById('eLastName').value.trim(),
         email: document.getElementById('eEmail').value.trim(),
         phone: document.getElementById('ePhone').value.trim(),
-        profile_picture: profilePicUrl
+        profile_picture: document.getElementById('eProfilePicUrl').value,
     };
 
     const isProvider = (currentUser.userType || currentUser.user_type) === 'provider';
@@ -318,11 +462,12 @@ async function saveProfile() {
         payload.price_per_hour = document.getElementById('ePrice').value.trim();
         payload.phone_number = document.getElementById('eBusinessPhone').value.trim();
         payload.description = document.getElementById('eDescription').value.trim();
+        const upiField = document.getElementById('eUpiId');
+        if (upiField) payload.upi_id = upiField.value.trim();
     }
 
     try {
         const res = await window.apiService.updateMyProfile(payload);
-        const msgEl = document.getElementById('statusMsg');
         if (res.success) {
             currentUser = { ...currentUser, ...res.data };
             renderView();

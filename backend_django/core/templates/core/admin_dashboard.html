@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - Local Service Provider</title>
+    <title>Admin Dashboard - Local Man Power Service Provider</title>
     
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -67,24 +67,30 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container">
-            <a class="navbar-brand" href="#">
-                <strong>Admin</strong> Dashboard
+            <a class="navbar-brand" href="#" style="white-space: nowrap; font-size: 1.15rem; letter-spacing: -0.2px; padding-right: 15px;">
+                <strong>Local Man Power</strong> Service Provider
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="#"><i class="fas fa-user"></i> Admin</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#"><i class="fas fa-cog"></i> Settings</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'login' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
-                    </li>
-                </ul>
+            <div class="collapse navbar-collapse d-flex justify-content-end" id="navbarNav">
+                <div class="user-profile">
+                    <div class="profile-btn" onclick="toggleDrop()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); color: white; padding: 5px 12px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 14px; position: relative;">
+                        <div class="profile-avatar" id="navAvt" style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: white;">A</div>
+                        <span id="navNm">Admin</span>
+                        <i class="fas fa-chevron-down"></i>
+                        <div class="dropdown-menu-custom" id="dd" style="display: none; position: absolute; top: calc(100% + 10px); right: 0; background: white; border-radius: 12px; min-width: 210px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 9999; border: 1px solid #f1f5f9; overflow: hidden; list-style: none; padding: 0; margin: 0; text-align: left;">
+                            <div class="dd-header" style="padding: 16px 18px; border-bottom: 1px solid #f1f5f9; cursor: default; background: #f8f9fa;">
+                                <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddName">Admin</div>
+                                <div style="color: #64748b; font-size: 0.8rem; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddEmail">admin@example.com</div>
+                            </div>
+                            <a href="{% url 'admin_dashboard' %}" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: #374151; font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: background 0.15s; width: 100%;"><i class="fas fa-chart-pie" style="color: #6366f1; width: 22px; text-align: center;"></i> Dashboard</a>
+                            <a href="{% url 'my_profile' %}" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: #374151; font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: background 0.15s; width: 100%;"><i class="fas fa-user-circle" style="color: #6366f1; width: 22px; text-align: center;"></i> My Profile</a>
+                            <div class="dropdown-divider" style="height: 1px; background: #f1f5f9; margin: 0;"></div>
+                            <a class="logout" href="#" onclick="logout();return false;" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: #ef4444; font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: background 0.15s; width: 100%;"><i class="fas fa-sign-out-alt" style="color: #ef4444; width: 22px; text-align: center;"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </nav>
@@ -104,28 +110,28 @@
             <div class="col-md-3">
                 <div class="stats-card">
                     <i class="fas fa-users"></i>
-                    <h3>156</h3>
+                    <h3 id="topTotalCustomers">0</h3>
                     <p>Total Customers</p>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stats-card">
                     <i class="fas fa-user-tie"></i>
-                    <h3>42</h3>
+                    <h3 id="topTotalProviders">0</h3>
                     <p>Total Providers</p>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stats-card">
                     <i class="fas fa-calendar-check"></i>
-                    <h3>289</h3>
+                    <h3 id="topTotalBookings">0</h3>
                     <p>Total Bookings</p>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stats-card">
                     <i class="fas fa-tools"></i>
-                    <h3>15</h3>
+                    <h3 id="topTotalServices">0</h3>
                     <p>Services</p>
                 </div>
             </div>
@@ -152,42 +158,9 @@
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="recentBookingsTbody">
                                     <tr>
-                                        <td>#001</td>
-                                        <td>John Smith</td>
-                                        <td>Electric Pro Services</td>
-                                        <td>Electrical Repair</td>
-                                        <td><span class="badge badge-success">Completed</span></td>
-                                        <td>Jan 20, 2025</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-info" onclick="viewBookingDetails(1)">View</button>
-                                            <button class="btn btn-sm btn-warning" onclick="editBooking(1)">Edit</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>#002</td>
-                                        <td>Sarah Johnson</td>
-                                        <td>Quick Fix Plumbing</td>
-                                        <td>Pipe Repair</td>
-                                        <td><span class="badge badge-warning">In Progress</span></td>
-                                        <td>Jan 21, 2025</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-info" onclick="viewBookingDetails(2)">View</button>
-                                            <button class="btn btn-sm btn-warning" onclick="editBooking(2)">Edit</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>#003</td>
-                                        <td>Mike Wilson</td>
-                                        <td>Auto Care Center</td>
-                                        <td>Car Service</td>
-                                        <td><span class="badge badge-info">Confirmed</span></td>
-                                        <td>Jan 22, 2025</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-info" onclick="viewBookingDetails(3)">View</button>
-                                            <button class="btn btn-sm btn-warning" onclick="editBooking(3)">Edit</button>
-                                        </td>
+                                        <td colspan="7" class="text-center py-4 text-muted">Loading recent bookings...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -202,16 +175,16 @@
                     </div>
                     <div class="card-body">
                         <div class="d-grid gap-2">
-                            <button class="btn btn-primary">
+                            <button class="btn btn-primary" onclick="manageUsers()">
                                 <i class="fas fa-users"></i> Manage Users
                             </button>
-                            <button class="btn btn-success">
+                            <button class="btn btn-success" onclick="manageProviders()">
                                 <i class="fas fa-tools"></i> Manage Services
                             </button>
-                            <button class="btn btn-warning">
+                            <button class="btn btn-warning" onclick="document.querySelector('.table-responsive').scrollIntoView({behavior: 'smooth'})">
                                 <i class="fas fa-calendar"></i> Manage Bookings
                             </button>
-                            <button class="btn btn-info">
+                            <button class="btn btn-info" onclick="document.querySelector('#barChartArea').scrollIntoView({behavior: 'smooth'})">
                                 <i class="fas fa-chart-bar"></i> View Reports
                             </button>
                         </div>
@@ -231,126 +204,9 @@
                     </div>
                 </div>
                 
-                <!-- Logout Section -->
-                <div class="card mt-3">
-                    <div class="card-header bg-danger text-white">
-                        <h5><i class="fas fa-sign-out-alt"></i> Session Management</h5>
-                    </div>
-                    <div class="card-body text-center">
-                        <p class="mb-3">Ready to end your admin session?</p>
-                        <button class="btn btn-danger w-100" onclick="logout()">
-                            <i class="fas fa-sign-out-alt"></i> Logout
-                        </button>
-                        <small class="text-muted d-block mt-2">You will be redirected to the login page</small>
-                    </div>
-                </div>
             </div>
         </div>
 
-        <!-- System Overview and Enhancements -->
-        <div class="row mt-4">
-            <div class="col-12">
-                <h2 class="section-title">System Overview & Enhancements</h2>
-            </div>
-            
-            <!-- Platform Health -->
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-success text-white">
-                        <h5><i class="fas fa-heartbeat"></i> Platform Health</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between">
-                                <span>Active Providers</span>
-                                <span class="badge badge-success">42</span>
-                            </div>
-                            <div class="progress mt-1">
-                                <div class="progress-bar bg-success" style="width: 85%"></div>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between">
-                                <span>Customer Satisfaction</span>
-                                <span class="badge badge-info">4.5/5</span>
-                            </div>
-                            <div class="progress mt-1">
-                                <div class="progress-bar bg-info" style="width: 90%"></div>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between">
-                                <span>Response Time</span>
-                                <span class="badge badge-warning">2.3 hrs</span>
-                            </div>
-                            <div class="progress mt-1">
-                                <div class="progress-bar bg-warning" style="width: 70%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pending Approvals -->
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-warning text-white">
-                        <h5><i class="fas fa-exclamation-triangle"></i> Pending Actions</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="list-group list-group-flush">
-                            <a href="#" class="list-group-item list-group-item-action">
-                                <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">Provider Verifications</h6>
-                                    <span class="badge badge-warning">3</span>
-                                </div>
-                                <p class="mb-1">Providers waiting for verification</p>
-                            </a>
-                            <a href="#" class="list-group-item list-group-item-action">
-                                <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">Disputed Bookings</h6>
-                                    <span class="badge badge-danger">2</span>
-                                </div>
-                                <p class="mb-1">Bookings requiring admin intervention</p>
-                            </a>
-                            <a href="#" class="list-group-item list-group-item-action">
-                                <div class="d-flex w-100 justify-content-between">
-                                    <h6 class="mb-1">Service Requests</h6>
-                                    <span class="badge badge-info">5</span>
-                                </div>
-                                <p class="mb-1">New service category requests</p>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Enhancement Suggestions -->
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-info text-white">
-                        <h5><i class="fas fa-lightbulb"></i> Enhancement Suggestions</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="alert alert-info">
-                            <h6><i class="fas fa-chart-line"></i> Performance</h6>
-                            <p class="mb-1">Consider implementing caching for better performance</p>
-                            <small class="text-muted">Priority: Medium</small>
-                        </div>
-                        <div class="alert alert-warning">
-                            <h6><i class="fas fa-mobile-alt"></i> Mobile App</h6>
-                            <p class="mb-1">60% of users access via mobile - consider app development</p>
-                            <small class="text-muted">Priority: High</small>
-                        </div>
-                        <div class="alert alert-success">
-                            <h6><i class="fas fa-credit-card"></i> Payment Gateway</h6>
-                            <p class="mb-1">Add online payment options for better user experience</p>
-                            <small class="text-muted">Priority: High</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <!-- Detailed Analytics with Charts -->
         <div class="row mt-4">
@@ -362,41 +218,8 @@
             <div class="col-md-8">
                 <div class="chart-container">
                     <h5 class="chart-title"><i class="fas fa-chart-bar"></i> Monthly Performance</h5>
-                    <div class="chart-bar">
-                        <label>January</label>
-                        <div class="bar" style="width: 85%">
-                            <span class="value">289</span>
-                        </div>
-                    </div>
-                    <div class="chart-bar">
-                        <label>February</label>
-                        <div class="bar" style="width: 92%">
-                            <span class="value">312</span>
-                        </div>
-                    </div>
-                    <div class="chart-bar">
-                        <label>March</label>
-                        <div class="bar" style="width: 78%">
-                            <span class="value">265</span>
-                        </div>
-                    </div>
-                    <div class="chart-bar">
-                        <label>April</label>
-                        <div class="bar" style="width: 95%">
-                            <span class="value">324</span>
-                        </div>
-                    </div>
-                    <div class="chart-bar">
-                        <label>May</label>
-                        <div class="bar" style="width: 88%">
-                            <span class="value">298</span>
-                        </div>
-                    </div>
-                    <div class="chart-bar">
-                        <label>June</label>
-                        <div class="bar" style="width: 91%">
-                            <span class="value">308</span>
-                        </div>
+                    <div id="barChartArea">
+                        <p class="text-muted text-center pt-3 mt-3">Loading performance data...</p>
                     </div>
                 </div>
             </div>
@@ -405,64 +228,49 @@
             <div class="col-md-4">
                 <div class="chart-container">
                     <h5 class="chart-title"><i class="fas fa-chart-pie"></i> Service Distribution</h5>
-                    <div class="pie-chart"></div>
-                    <div class="pie-legend">
-                        <div class="pie-legend-item">
-                            <div class="pie-legend-color" style="background: var(--success-color)"></div>
-                            <span>Electrical (30%)</span>
-                        </div>
-                        <div class="pie-legend-item">
-                            <div class="pie-legend-color" style="background: var(--warning-color)"></div>
-                            <span>Plumbing (30%)</span>
-                        </div>
-                        <div class="pie-legend-item">
-                            <div class="pie-legend-color" style="background: var(--danger-color)"></div>
-                            <span>Mechanical (20%)</span>
-                        </div>
-                        <div class="pie-legend-item">
-                            <div class="pie-legend-color" style="background: var(--info-color)"></div>
-                            <span>Others (20%)</span>
-                        </div>
+                    <div class="pie-chart" id="pieChart"></div>
+                    <div class="pie-legend" id="pieLegend">
+                        <!-- Legend will be populated natively by Javascript -->
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Key Metrics -->
-        <div class="row mt-4">
+        <div class="row mt-1">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
                         <h4><i class="fas fa-tachometer-alt"></i> Key Performance Indicators</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body pb-4 pt-4">
                         <div class="row">
                             <div class="col-md-3">
                                 <div class="text-center">
-                                    <h3 class="text-primary">1,796</h3>
+                                    <h3 class="text-primary" id="kpiTotal">0</h3>
                                     <p class="text-muted">Total Bookings</p>
-                                    <small class="text-success"><i class="fas fa-arrow-up"></i> +12% from last month</small>
+                                    <small class="text-success" id="kpiTotalTrend"><i class="fas fa-arrow-up"></i> Generated safely</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="text-center">
-                                    <h3 class="text-success">156</h3>
+                                    <h3 class="text-success" id="kpiCust">0</h3>
                                     <p class="text-muted">Active Customers</p>
-                                    <small class="text-success"><i class="fas fa-arrow-up"></i> +8% from last month</small>
+                                    <small class="text-success"><i class="fas fa-arrow-up"></i> Platform live</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="text-center">
-                                    <h3 class="text-warning">42</h3>
+                                    <h3 class="text-warning" id="kpiProv">0</h3>
                                     <p class="text-muted">Active Providers</p>
-                                    <small class="text-warning"><i class="fas fa-arrow-up"></i> +5% from last month</small>
+                                    <small class="text-warning"><i class="fas fa-arrow-up"></i> Platform live</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="text-center">
-                                    <h3 class="text-info">4.8</h3>
+                                    <h3 class="text-info" id="kpiRating">4.8</h3>
                                     <p class="text-muted">Avg. Rating</p>
-                                    <small class="text-success"><i class="fas fa-arrow-up"></i> +0.3 from last month</small>
+                                    <small class="text-success"><i class="fas fa-arrow-up"></i> Platform live</small>
                                 </div>
                             </div>
                         </div>
@@ -501,23 +309,146 @@
     <script>
         // const socket = io(); // Socket.io dependency missing, commenting out for now
         let allStats = { providers: 0, customers: 0, bookings: 0 };
+        window.adminBksMap = {};
 
         window.addEventListener('DOMContentLoaded', () => {
             loadStats();
             setupSocket();
+            
+            // Set user profile data
+            const u = JSON.parse(localStorage.getItem('currentUser') || '{}');
+            const nm = u.fullName || u.username || 'Admin';
+            const em = u.email || 'admin@example.com';
+            const ini = nm.substring(0,2).toUpperCase();
+            
+            if(document.getElementById('navNm')) document.getElementById('navNm').textContent = nm;
+            if(document.getElementById('navAvt')) document.getElementById('navAvt').textContent = ini;
+            if(document.getElementById('ddName')) document.getElementById('ddName').textContent = nm;
+            if(document.getElementById('ddEmail')) document.getElementById('ddEmail').textContent = em;
+        });
+
+        function toggleDrop() {
+            const dd = document.getElementById('dd');
+            if(dd) dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+        }
+
+        document.addEventListener('click', e => {
+            const dd = document.getElementById('dd');
+            if (dd && dd.style.display !== 'none' && !e.target.closest('.profile-btn')) {
+                dd.style.display = 'none';
+            }
         });
 
         async function loadStats() {
             try {
-                // In a real app, we'd have an admin stats endpoint
-                // For now, let's derive what we can
-                const providers = await window.apiService.getProviders();
-                
-                if (providers.success) {
-                    document.querySelector('.stats-card:nth-child(2) h3').textContent = providers.data.length;
+                const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+                const adminUsername = user.username || '';
+                const token = localStorage.getItem('authToken');
+                const headers = token
+                    ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                    : { 'Content-Type': 'application/json' };
+
+                const res = await fetch(`/api/admin/bookings/?username=${encodeURIComponent(adminUsername)}`, { headers });
+                const bookingsData = await res.json();
+                const tbody = document.getElementById('recentBookingsTbody');
+
+                if (bookingsData.success) {
+                    tbody.innerHTML = '';
+                    if (bookingsData.bookings.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No recent bookings found.</td></tr>';
+                    } else {
+                        const uniqueUsers = new Set();
+                        const uniqueProv = new Set();
+                        const svcCounts = {};
+                        const mCounts = {};
+
+                        bookingsData.bookings.forEach(b => {
+                            window.adminBksMap[b.bookingId || b.id] = b;
+                            if(b.user_name) uniqueUsers.add(b.user_name);
+                            if(b.provider_name) uniqueProv.add(b.provider_name);
+                            
+                            const s = (b.provider_service || 'Other').toLowerCase();
+                            svcCounts[s] = (svcCounts[s] || 0) + 1;
+                            
+                            if(b.date && b.date.includes('-')) {
+                                const m = parseInt(b.date.split('-')[1], 10) - 1;
+                                mCounts[m] = (mCounts[m] || 0) + 1;
+                            }
+
+                            let badgeClass = 'bg-secondary';
+                            if (b.status === 'Completed') badgeClass = 'bg-success';
+                            else if (b.status === 'Pending') badgeClass = 'bg-warning text-dark';
+                            else if (b.status === 'Confirmed' || b.status === 'Accepted' || b.status === 'In Progress') badgeClass = 'bg-info text-dark';
+                            else if (b.status === 'Cancelled') badgeClass = 'bg-danger';
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${b.bookingId || b.id}</td>
+                                <td>${b.user_name || 'Guest'}</td>
+                                <td>${b.provider_name || 'Unknown Provider'}</td>
+                                <td>${b.provider_service ? (b.provider_service.charAt(0).toUpperCase() + b.provider_service.slice(1)) : '-'}</td>
+                                <td><span class="badge ${badgeClass}">${b.status || 'Pending'}</span></td>
+                                <td>${b.date || '-'}</td>
+                                <td><button class="btn btn-sm btn-info text-white" onclick="viewBookingDetailsModal('${b.bookingId || b.id}')"><i class="fas fa-eye"></i></button></td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+
+                        // Populate KPIs
+                        const elTotal = document.getElementById('kpiTotal');
+                        if (elTotal) elTotal.textContent = bookingsData.bookings.length;
+                        const elCust = document.getElementById('kpiCust');
+                        if (elCust) elCust.textContent = uniqueUsers.size;
+                        const elProv = document.getElementById('kpiProv');
+                        if (elProv) elProv.textContent = uniqueProv.size;
+
+                        // Populate Top Header Cards
+                        const topTotBks = document.getElementById('topTotalBookings');
+                        if (topTotBks) topTotBks.textContent = bookingsData.bookings.length;
+                        const topTotCst = document.getElementById('topTotalCustomers');
+                        if (topTotCst) topTotCst.textContent = uniqueUsers.size;
+                        const topTotPrv = document.getElementById('topTotalProviders');
+                        if (topTotPrv) topTotPrv.textContent = uniqueProv.size;
+                        const topTotSvc = document.getElementById('topTotalServices');
+                        if (topTotSvc) topTotSvc.textContent = Object.keys(svcCounts).length;
+
+                        // Populate Pie Chart smoothly
+                        const totalSvc = bookingsData.bookings.length || 1;
+                        const colors = ['#28a745', '#ffc107', '#dc3545', '#17a2b8', '#6610f2'];
+                        let pieGradient = [];
+                        let legendsHtml = '';
+                        let curentPct = 0;
+                        Object.keys(svcCounts).forEach((svc, idx) => {
+                            const pct = Math.round((svcCounts[svc] / totalSvc) * 100);
+                            const c = colors[idx % colors.length];
+                            pieGradient.push(`${c} ${curentPct}% ${curentPct + pct}%`);
+                            curentPct += pct;
+                            legendsHtml += `<div class="pie-legend-item"><div class="pie-legend-color" style="background: ${c}"></div><span style="text-transform:capitalize;">${svc} (${pct}%)</span></div>`;
+                        });
+                        const pieChart = document.getElementById('pieChart');
+                        if(pieChart) pieChart.style.background = `conic-gradient(${pieGradient.join(', ')})`;
+                        const pieLegend = document.getElementById('pieLegend');
+                        if(pieLegend) pieLegend.innerHTML = legendsHtml;
+
+                        // Populate Bar Chart
+                        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                        const max_m = Math.max(...Object.values(mCounts), 1);
+                        const sortedMonths = Object.keys(mCounts).sort((a,b)=> parseInt(a) - parseInt(b));
+                        const barHtml = sortedMonths.map(mStr => {
+                            const m = parseInt(mStr);
+                            const count = mCounts[m];
+                            const pct = Math.round((count / max_m) * 100);
+                            return `<div class="chart-bar"><label>${monthNames[m]}</label><div class="bar" style="width: ${Math.max(pct, 5)}%"><span class="value">${count}</span></div></div>`;
+                        }).join('');
+                        const barChartArea = document.getElementById('barChartArea');
+                        if(barChartArea && barHtml) barChartArea.innerHTML = barHtml;
+                    }
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-danger">Error: ${bookingsData.message || 'Could not load'}</td></tr>`;
                 }
             } catch (error) {
-                console.error('Stats load error:', error);
+                console.error('Bookings load error:', error);
+                const tbody = document.getElementById('recentBookingsTbody');
+                if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">Failed to load bookings.</td></tr>';
             }
         }
 
@@ -548,9 +479,173 @@
             setTimeout(() => toast.remove(), 5000);
         }
 
-        function viewBookingDetails(bookingId) {
-            // In a real app, fetch this from API
-            alert(`Fetching details for booking #${bookingId}...`);
+        function viewBookingDetailsModal(id) {
+            const b = window.adminBksMap[id];
+            if(!b) return;
+            document.getElementById('bookingDetailsContent').innerHTML = `
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <p class="mb-1 text-muted">Booking ID</p>
+                        <h6>${b.bookingId || b.id}</h6>
+                        <p class="mb-1 text-muted mt-3">Status</p>
+                        <h6><span class="badge bg-secondary">${b.status}</span></h6>
+                        <p class="mb-1 text-muted mt-3">Date & Time</p>
+                        <h6>${b.date} at ${b.time}</h6>
+                        <p class="mb-1 text-muted mt-3">Address</p>
+                        <h6>${b.address || 'N/A'}</h6>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <p class="mb-1 text-muted">Customer Name</p>
+                        <h6>${b.user_name}</h6>
+                        <p class="mb-1 text-muted mt-3">Assigned Provider</p>
+                        <h6>${b.provider_name}</h6>
+                        <p class="mb-1 text-muted mt-3">Service Type</p>
+                        <h6 style="text-transform:capitalize;">${b.provider_service || 'N/A'}</h6>
+                        <p class="mb-1 text-muted mt-3">Amount Charged</p>
+                        <h6>₹${parseFloat(b.service_amount || 0).toFixed(2)}</h6>
+                    </div>
+                </div>
+            `;
+            const modalEl = document.getElementById('bookingDetailsModal');
+            if(window.bootstrap && window.bootstrap.Modal) {
+                new bootstrap.Modal(modalEl).show();
+            } else {
+                modalEl.style.display = 'block';
+                modalEl.style.opacity = '1';
+                modalEl.style.background = 'rgba(0,0,0,0.5)';
+                const closeBtn = modalEl.querySelector('.btn-close');
+                if(closeBtn) closeBtn.onclick = () => { modalEl.style.display = 'none'; };
+            }
+        }
+
+        function manageUsers() {
+            const users = new Set();
+            Object.values(window.adminBksMap).forEach(b => {
+                if (b.user_name) users.add(b.user_name);
+            });
+            const listHtml = Array.from(users).map(u => `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div><strong>${u}</strong></div>
+                    <div>
+                        <span class="badge bg-primary rounded-pill me-2">Active</span>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-danger" onclick="makeAdmin('${u}')" title="Make Admin">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="demoteAdmin('${u}')" title="Remove Admin">
+                                <i class="fas fa-arrow-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </li>
+            `).join('');
+            document.getElementById('bookingDetailsContent').innerHTML = `
+                <div class="mb-3">
+                    <h6 class="text-primary mb-3">Registered Customers (Active)</h6>
+                    <ul class="list-group">
+                        ${listHtml || '<li class="list-group-item text-muted">No users found.</li>'}
+                    </ul>
+                </div>
+            `;
+            const modalEl = document.getElementById('bookingDetailsModal');
+            if(window.bootstrap && window.bootstrap.Modal) {
+                new bootstrap.Modal(modalEl).show();
+            } else {
+                modalEl.style.display = 'block';
+                modalEl.style.opacity = '1';
+                modalEl.style.background = 'rgba(0,0,0,0.5)';
+                const closeBtn = modalEl.querySelector('.btn-close');
+                if(closeBtn) closeBtn.onclick = () => { modalEl.style.display = 'none'; };
+            }
+        }
+
+        function manageProviders() {
+            const providers = {};
+            Object.values(window.adminBksMap).forEach(b => {
+                if (b.provider_name) providers[b.provider_name] = b.provider_service;
+            });
+            const listHtml = Object.keys(providers).map(p => `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div><strong>${p}</strong><br><small class="text-muted" style="text-transform:capitalize;">${providers[p]}</small></div>
+                    <div>
+                        <span class="badge bg-success rounded-pill me-2">Active</span>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-danger" onclick="makeAdmin('${p}')" title="Make Admin">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="demoteAdmin('${p}')" title="Remove Admin">
+                                <i class="fas fa-arrow-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </li>
+            `).join('');
+            document.getElementById('bookingDetailsContent').innerHTML = `
+                <div class="mb-3">
+                    <h6 class="text-success mb-3">Registered Service Providers (Active)</h6>
+                    <ul class="list-group">
+                        ${listHtml || '<li class="list-group-item text-muted">No providers found.</li>'}
+                    </ul>
+                </div>
+            `;
+            const modalEl = document.getElementById('bookingDetailsModal');
+            if(window.bootstrap && window.bootstrap.Modal) {
+                new bootstrap.Modal(modalEl).show();
+            } else {
+                modalEl.style.display = 'block';
+                modalEl.style.opacity = '1';
+                modalEl.style.background = 'rgba(0,0,0,0.5)';
+                const closeBtn = modalEl.querySelector('.btn-close');
+                if(closeBtn) closeBtn.onclick = () => { modalEl.style.display = 'none'; };
+            }
+        }
+
+        async function makeAdmin(username) {
+            if(!confirm(`Are you sure you want to promote ${username} to Admin?`)) return;
+            try {
+                const admin_username = JSON.parse(localStorage.getItem('currentUser') || '{}').username;
+                const token = localStorage.getItem('authToken');
+                const headers = token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+                
+                const res = await fetch('/api/admin/promote/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({username: username, admin_username: admin_username, action: 'promote'})
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Success: ${username} is now an Admin!`);
+                } else {
+                    alert('Failed: ' + data.message);
+                }
+            } catch(e) {
+                console.error(e);
+                alert('Error promoting user.');
+            }
+        }
+
+        async function demoteAdmin(username) {
+            if(!confirm(`Are you sure you want to completely remove Admin privileges from ${username}?`)) return;
+            try {
+                const admin_username = JSON.parse(localStorage.getItem('currentUser') || '{}').username;
+                const token = localStorage.getItem('authToken');
+                const headers = token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+                
+                const res = await fetch('/api/admin/promote/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({username: username, admin_username: admin_username, action: 'demote'})
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Success: ${username} is now an Admin!`);
+                } else {
+                    alert('Failed: ' + data.message);
+                }
+            } catch(e) {
+                console.error(e);
+                alert('Error promoting user.');
+            }
         }
 
         function editBooking(bookingId) {

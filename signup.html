@@ -191,10 +191,6 @@
                                     </div>
                                 </div>
                                 
-                                <div class="mb-3">
-                                    <label class="form-label">License/Certification Number</label>
-                                    <input type="text" class="form-control" id="licenseNumber" placeholder="Professional license or certification number">
-                                </div>
                             </div>
                             <div class="mb-3">
                                 <div class="form-check">
@@ -248,7 +244,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" onclick="goToLogin()">Go to Login</button>
+                    <button type="button" class="btn btn-primary" onclick="window.location.href='login.html'">Go to HomePage</button>
                 </div>
             </div>
         </div>
@@ -346,17 +342,14 @@
             }
             
             // Validate provider fields if provider checkbox is checked
-            const isProvider = document.getElementById('isProvider').checked;
+            const isProvider = document.getElementById('userTypeProvider').checked;
             if (isProvider) {
-                if (!validateField('companyName', 'Company name is required')) {
-                    errors.push('Company name is required');
-                }
-                if (!validateField('serviceCategory', 'Service category is required')) {
-                    errors.push('Service category is required');
-                }
-                if (!validateField('experience', 'Years of experience is required')) {
-                    errors.push('Years of experience is required');
-                }
+                if (!validateField('companyName', 'Company name is required')) errors.push('Company name is required');
+                if (!validateField('serviceCategory', 'Service category is required')) errors.push('Service category is required');
+                if (!validateField('experience', 'Years of experience is required')) errors.push('Years of experience is required');
+                if (!validateField('businessAddress', 'City / Location is required')) errors.push('City / Location is required');
+                if (!validateField('upiId', 'UPI ID is required')) errors.push('UPI ID is required');
+                if (!validateField('hourlyRate', 'Hourly rate is required')) errors.push('Hourly rate is required');
             }
             
             if (!agreeTerms) {
@@ -484,15 +477,22 @@
             if (isProvider) {
                 providerFields.style.display = 'block';
                 // Make provider fields required
-                document.getElementById('companyName').setAttribute('required', 'required');
-                document.getElementById('serviceCategory').setAttribute('required', 'required');
-                document.getElementById('experience').setAttribute('required', 'required');
+                ['companyName', 'serviceCategory', 'experience', 'businessAddress', 'upiId', 'hourlyRate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.setAttribute('required', 'required');
+                });
             } else {
                 providerFields.style.display = 'none';
-                // Remove required attributes
-                document.getElementById('companyName').removeAttribute('required');
-                document.getElementById('serviceCategory').removeAttribute('required');
-                document.getElementById('experience').removeAttribute('required');
+                // Remove required attributes and validation states
+                ['companyName', 'serviceCategory', 'experience', 'businessAddress', 'upiId', 'hourlyRate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.removeAttribute('required');
+                        el.classList.remove('is-invalid', 'is-valid');
+                    }
+                    const err = document.getElementById(id + 'Error');
+                    if (err) err.style.display = 'none';
+                });
             }
             
             // Re-validate form

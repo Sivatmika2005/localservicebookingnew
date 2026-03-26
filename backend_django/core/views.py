@@ -48,6 +48,11 @@ def _jwt_for_user(user):
 def _user_payload(user):
     full = f"{user.first_name} {user.last_name}".strip() or user.username
     provider = ServiceProvider.objects.filter(user=user).first()
+    # Resolve profile image: prefer uploaded file, fall back to URL
+    if user.profile_image:
+        pic = user.profile_image.url
+    else:
+        pic = user.profile_picture or ''
     payload = {
         'userId': user.userId or user.username,
         'username': user.username,
@@ -55,7 +60,7 @@ def _user_payload(user):
         'fullName': full,
         'userType': user.user_type,
         'phone': user.phone,
-        'profile_picture': user.profile_picture,
+        'profile_picture': pic,
     }
     if provider:
         payload['providerId'] = provider.id
@@ -65,42 +70,22 @@ def _user_payload(user):
     return payload
 
 
-def _seed_sample_providers():
-    """Create sample providers if the table is empty."""
-    if ServiceProvider.objects.exists():
-        return
-    samples = [
-        ('Arun Kumar',    'electrician', 'Chennai',   450, '9876543210'),
-        ('Priya Sharma',  'electrician', 'Bangalore', 500, ''),
-        ('Michael Chen',  'plumber',     'Mumbai',    400, '9123456789'),
-        ('Ravi Patel',    'plumber',     'Delhi',     350, ''),
-        ('Suresh Nair',   'mechanic',    'Hyderabad', 600, '9988776655'),
-        ('Deepa Menon',   'mechanic',    'Pune',      550, ''),
-    ]
-    for name, stype, loc, price, phone in samples:
-        uname = name.lower().replace(' ', '_')
-        user, created = User.objects.get_or_create(
-            username=uname,
-            defaults={'user_type': 'provider', 'email': f'{uname}@sample.com'},
-        )
-        if created:
-            user.set_password(f'{uname}123')
-            user.save()
-        ServiceProvider.objects.get_or_create(
-            user=user,
-            defaults={
-                'name': name,
-                'service_type': stype,
-                'location': loc,
-                'price_per_hour': price,
-                'phone_number': phone,
-                'description': f'Experienced {stype} with 5+ years of service.',
-            },
-        )
+# Removed _seed_sample_providers
 
 
 def _provider_dict(p):
-    """Serialize a ServiceProvider to a dict for API responses."""
+    """Serialize a ServiceProvider to a consistent dict for ALL API responses."""
+    # Resolve profile image — same source used everywhere
+    profile_img = ''
+    if p.user:
+        if p.user.profile_image:
+            profile_img = p.user.profile_image.url
+        elif p.user.profile_picture:
+            profile_img = p.user.profile_picture
+
+    status_val = getattr(p, 'status', None) or (
+        ServiceProvider.STATUS_AVAILABLE if p.is_available else ServiceProvider.STATUS_UNAVAILABLE
+    )
     return {
         'id': p.id,
         'userId': p.user.username if p.user else f'p{p.id}',
@@ -111,10 +96,13 @@ def _provider_dict(p):
         'location': p.location,
         'price': float(p.price_per_hour),
         'phone': p.phone_number or DEFAULT_PHONE,
+        'upi_id': p.upi_id or '',
         'description': p.description or '',
-        'isAvailable': p.is_available,
-        'experience': random.randint(3, 15),
-        'responseTime': random.randint(15, 60),
+        'isAvailable': status_val == ServiceProvider.STATUS_AVAILABLE,
+        'status': status_val,
+        'experience': 5,
+        'responseTime': 30,
+        'profileImage': profile_img,
     }
 
 
@@ -136,17 +124,38 @@ def health_check(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def api_register(request):
-    serializer = RegisterSerializer(data=request.data)
-    if serializer.is_valid():
-        user = serializer.save()
-        tokens = _jwt_for_user(user)
-        return Response({
-            'success': True,
-            'message': 'Registration successful',
-            'data': {'user': _user_payload(user), 'tokens': tokens},
-        }, status=status.HTTP_201_CREATED)
-    return Response({'success': False, 'errors': serializer.errors},
-                    status=status.HTTP_400_BAD_REQUEST)
+    """
+    Handles both JSON and multipart/form-data (for profile image upload at registration).
+    """
+    # Support multipart form data (file upload) as well as JSON
+    data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+
+    serializer = RegisterSerializer(data=data)
+    if not serializer.is_valid():
+        print(f'[REGISTER] Validation errors: {serializer.errors}')
+        return Response({'success': False, 'errors': serializer.errors},
+                        status=status.HTTP_400_BAD_REQUEST)
+
+    user = serializer.save()
+
+    # Handle profile image upload if provided
+    image_file = request.FILES.get('profile_image')
+    if image_file:
+        user.profile_image = image_file
+        user.save(update_fields=['profile_image'])
+        user.profile_picture = user.profile_image.url
+        user.save(update_fields=['profile_picture'])
+        # Also attach to provider record
+        provider = ServiceProvider.objects.filter(user=user).first()
+        if provider:
+            print(f'[REGISTER] Profile image saved for provider id={provider.id}')
+
+    tokens = _jwt_for_user(user)
+    return Response({
+        'success': True,
+        'message': 'Registration successful',
+        'data': {'user': _user_payload(user), 'tokens': tokens},
+    }, status=status.HTTP_201_CREATED)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -241,8 +250,15 @@ def api_firebase_sync(request):
 def api_send_otp(request):
     identifier = request.data.get('identifier', '').strip()
     purpose = request.data.get('purpose', OTP.PURPOSE_PHONE)
+    
     if not identifier:
         return Response({'success': False, 'message': 'identifier is required'}, status=400)
+        
+    # User requested: "when the user enters the registered emailid"
+    if purpose == OTP.PURPOSE_EMAIL:
+        if not User.objects.filter(email=identifier).exists():
+            return Response({'success': False, 'message': 'No account found with this email address.'}, status=404)
+
     otp_code = _make_otp()
     OTP.objects.create(identifier=identifier, otp_code=otp_code, purpose=purpose)
     if purpose == OTP.PURPOSE_EMAIL:
@@ -250,15 +266,20 @@ def api_send_otp(request):
             send_mail(
                 subject='Your Password Reset OTP',
                 message=f'Your OTP is: {otp_code}  (valid for 10 minutes)',
-                from_email=settings.DEFAULT_FROM_EMAIL,
+                from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@yourdomain.com'),
                 recipient_list=[identifier],
                 fail_silently=False,
             )
-        except Exception:
-            print(f'[OTP EMAIL] To: {identifier}  OTP: {otp_code}')
+        except Exception as e:
+            print(f'[OTP EMAIL FAILED] To: {identifier}  OTP: {otp_code} | Error: {e}')
     else:
         print(f'[OTP SMS] To: {identifier}  OTP: {otp_code}')
-    return Response({'success': True, 'message': f'OTP sent to {identifier}'})
+        
+    return Response({
+        'success': True, 
+        'message': f'OTP sent to {identifier}',
+        'dev_otp': otp_code  # Always send this back to trigger the frontend popup!
+    })
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -327,7 +348,6 @@ def api_verify_otp_reset(request):
 @permission_classes([AllowAny])
 def api_my_profile(request):
     """GET/PUT /api/profile/ — get or update the logged-in user's profile."""
-    # Resolve user from JWT token
     user = request.user if request.user.is_authenticated else None
     if not user:
         return Response({'success': False, 'message': 'Authentication required'}, status=401)
@@ -370,10 +390,39 @@ def api_my_profile(request):
             provider.description = d['description']
         if d.get('service_type'):
             provider.service_type = d['service_type'].lower()
+        if d.get('upi_id') is not None:
+            provider.upi_id = d['upi_id']
         provider.save()
+        print(f"Provider updated: {provider.id}")
 
     return Response({'success': True, 'message': 'Profile updated',
                      'data': _user_payload(user)})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_upload_profile_image(request):
+    """POST /api/profile/upload-image/ — upload profile image file."""
+    user = request.user if request.user.is_authenticated else None
+    if not user:
+        return Response({'success': False, 'message': 'Authentication required'}, status=401)
+
+    image_file = request.FILES.get('profile_image')
+    if not image_file:
+        return Response({'success': False, 'message': 'No image file provided'}, status=400)
+
+    # Save via ImageField and also sync the URL field so frontend gets it
+    user.profile_image = image_file
+    user.save()
+    # Sync URL field so _user_payload returns the correct URL
+    user.profile_picture = user.profile_image.url
+    user.save(update_fields=['profile_picture'])
+
+    return Response({
+        'success': True,
+        'message': 'Profile image uploaded',
+        'profile_picture': user.profile_image.url,
+    })
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -383,11 +432,9 @@ def api_my_profile(request):
 @api_view(['GET', 'POST'])
 @permission_classes([AllowAny])
 def api_providers(request):
-    _seed_sample_providers()
-
     if request.method == 'GET':
         category = request.query_params.get('category', '').lower()
-        qs = ServiceProvider.objects.all()
+        qs = ServiceProvider.objects.select_related('user').all()
         if category:
             qs = qs.filter(service_type=category)
         return Response({'success': True, 'data': [_provider_dict(p) for p in qs]})
@@ -399,17 +446,21 @@ def api_providers(request):
     user = request.user
     user.user_type = 'provider'
     user.save()
-    provider, _ = ServiceProvider.objects.update_or_create(
+    provider, created = ServiceProvider.objects.update_or_create(
         user=user,
         defaults={
             'name': d.get('name', user.username),
-            'service_type': d.get('service_type', '').lower(),
-            'location': d.get('location', ''),
-            'price_per_hour': d.get('price_per_hour', 500),
+            'service_type': (d.get('service_type') or 'other').lower(),
+            'location': d.get('location', '') or 'Local Area',
+            'price_per_hour': d.get('price_per_hour', 500) or 500,
             'phone_number': d.get('phone_number', ''),
+            'upi_id': d.get('upi_id', ''),
             'description': d.get('description', ''),
+            'status': ServiceProvider.STATUS_AVAILABLE,
         },
     )
+    print(f"Provider saved: {provider.id}")
+    print(f'[PROVIDER] {"Created" if created else "Updated"}: id={provider.id} name={provider.name} upi={provider.upi_id}')
     return Response({'success': True, 'message': 'Provider registered',
                      'data': _provider_dict(provider)}, status=status.HTTP_201_CREATED)
 
@@ -417,7 +468,6 @@ def api_providers(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def api_provider_detail(request, provider_id):
-    _seed_sample_providers()
     provider = None
     if str(provider_id).isdigit():
         provider = ServiceProvider.objects.filter(id=int(provider_id)).first()
@@ -435,6 +485,30 @@ def api_provider_detail(request, provider_id):
     data = _provider_dict(provider)
     data['feedback'] = fb_data
     return Response({'success': True, 'data': data})
+
+
+@api_view(['PATCH', 'POST'])
+@permission_classes([AllowAny])
+def api_update_provider_status(request, provider_id):
+    """PATCH /api/providers/<id>/status/ — update provider availability status."""
+    provider = None
+    if str(provider_id).isdigit():
+        provider = ServiceProvider.objects.filter(id=int(provider_id)).first()
+    if not provider:
+        provider = ServiceProvider.objects.filter(user__username=provider_id).first()
+    if not provider:
+        return Response({'success': False, 'message': 'Provider not found'}, status=404)
+
+    new_status = request.data.get('status', '').lower()
+    valid = [ServiceProvider.STATUS_AVAILABLE, ServiceProvider.STATUS_BUSY, ServiceProvider.STATUS_UNAVAILABLE]
+    if new_status not in valid:
+        return Response({'success': False, 'message': f'Invalid status. Use: {valid}'}, status=400)
+
+    provider.status = new_status
+    provider.is_available = (new_status == ServiceProvider.STATUS_AVAILABLE)
+    provider.save(update_fields=['status', 'is_available'])
+    print(f'[STATUS] Provider {provider.id} ({provider.name}) → {new_status}')
+    return Response({'success': True, 'message': f'Status updated to {new_status}', 'status': new_status})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -489,9 +563,80 @@ def api_bookings(request):
 
     # GET
     if request.user.is_authenticated:
-        bookings = Booking.objects.filter(user=request.user).select_related('provider')
+        if getattr(request.user, 'user_type', None) == 'admin' or request.user.is_superuser:
+            bookings = Booking.objects.all().select_related('provider', 'user').order_by('-id')[:50]
+        else:
+            bookings = Booking.objects.filter(user=request.user).select_related('provider')
         return Response({'success': True, 'bookings': BookingSerializer(bookings, many=True).data})
     return Response({'success': False, 'message': 'Not authenticated'}, status=401)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def api_admin_all_bookings(request):
+    """Dedicated endpoint for admin dashboard – returns all bookings.
+    Accepts ?username=<admin_username> as a lightweight identity check."""
+    username = request.query_params.get('username', '')
+    # Allow if already authenticated as admin/superuser
+    is_admin = (
+        (request.user.is_authenticated and (
+            getattr(request.user, 'user_type', None) == 'admin' or request.user.is_superuser
+        ))
+        or
+        (username and User.objects.filter(username=username, user_type='admin').exists())
+        or
+        (username and User.objects.filter(username=username, is_superuser=True).exists())
+    )
+    if not is_admin:
+        return Response({'success': False, 'message': 'Admin access required'}, status=403)
+
+    bookings = Booking.objects.all().select_related('provider', 'user').order_by('-id')[:100]
+    return Response({'success': True, 'bookings': BookingSerializer(bookings, many=True).data})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_promote_admin(request):
+    """POST /api/admin/promote/ — switch a user's type to admin"""
+    admin_username = request.query_params.get('username') or request.data.get('admin_username')
+    # Simple check for admin auth based on existing patterns
+    is_admin = (
+        (request.user.is_authenticated and (
+            getattr(request.user, 'user_type', None) == 'admin' or request.user.is_superuser
+        ))
+        or
+        (admin_username and User.objects.filter(username=admin_username, user_type='admin').exists())
+        or
+        (admin_username and User.objects.filter(username=admin_username, is_superuser=True).exists())
+    )
+    if not is_admin:
+        return Response({'success': False, 'message': 'Admin access required'}, status=403)
+        
+    target_username = request.data.get('username')
+    action = request.data.get('action', 'promote')
+    if not target_username:
+        return Response({'success': False, 'message': 'Target username required'}, status=400)
+        
+    if action == 'demote' and target_username == admin_username:
+        return Response({'success': False, 'message': 'You cannot demote yourself'}, status=400)
+        
+    user = User.objects.filter(username=target_username).first()
+    if not user:
+        return Response({'success': False, 'message': 'User not found'}, status=404)
+        
+    if action == 'demote':
+        is_provider = ServiceProvider.objects.filter(user=user).exists()
+        user.user_type = 'provider' if is_provider else 'customer'
+        user.is_staff = False
+        user.is_superuser = False
+        user.save(update_fields=['user_type', 'is_staff', 'is_superuser'])
+        return Response({'success': True, 'message': f'{target_username} is no longer an Admin.'})
+        
+    user.user_type = 'admin'
+    user.is_staff = True
+    user.is_superuser = True
+    user.save(update_fields=['user_type', 'is_staff', 'is_superuser'])
+    return Response({'success': True, 'message': f'{target_username} is now an admin!'})
 
 
 @api_view(['GET'])
@@ -733,8 +878,15 @@ def api_payment_qr(request):
     booking = get_object_or_404(Booking, bookingId=booking_id)
     provider = booking.provider
     amount = float(booking.service_amount)
-    phone = provider.phone_number if provider.phone_number else DEFAULT_PHONE
-    upi_url = f"upi://pay?pa={phone}@ybl&pn={provider.name}&am={amount}&cu=INR"
+
+    # Use provider's UPI ID if set, otherwise fall back to phone@ybl
+    if provider.upi_id:
+        upi_pa = provider.upi_id
+    else:
+        phone = provider.phone_number if provider.phone_number else DEFAULT_PHONE
+        upi_pa = f"{phone}@ybl"
+
+    upi_url = f"upi://pay?pa={upi_pa}&pn={provider.name}&am={amount}&cu=INR"
 
     qr = qrcode.QRCode(version=1, box_size=8, border=4)
     qr.add_data(upi_url)
@@ -748,9 +900,13 @@ def api_payment_qr(request):
         'success': True,
         'qr_code': qr_b64,
         'upi_url': upi_url,
+        'upi_id': upi_pa,
         'amount': amount,
         'provider_name': provider.name,
-        'phone': phone,
+        'phone': provider.phone_number or DEFAULT_PHONE,
+        'date': booking.date,
+        'time': booking.time,
+        'address': booking.address,
     })
 
 
@@ -775,23 +931,19 @@ def forgotpass_view(request):
 
 
 def electrician_listing_view(request):
-    _seed_sample_providers()
     return render(request, 'core/electrician_listing.html')
 
 
 def plumber_listing_view(request):
-    _seed_sample_providers()
     return render(request, 'core/plumber_listing.html')
 
 
 def mechanic_listing_view(request):
-    _seed_sample_providers()
     return render(request, 'core/mechanic_listing.html')
 
 
 def provider_profile_view(request, provider_id):
     """Public provider profile page — /provider/<id>/"""
-    _seed_sample_providers()
     provider = get_object_or_404(ServiceProvider, id=provider_id)
     feedbacks = Feedback.objects.filter(provider=provider).select_related('user')
     return render(request, 'core/provider-profile.html', {
@@ -803,7 +955,6 @@ def provider_profile_view(request, provider_id):
 
 def book_now_view(request, provider_id):
     """/book/<provider_id>/ — renders booking form for a specific provider."""
-    _seed_sample_providers()
     provider = get_object_or_404(ServiceProvider, id=provider_id)
     return render(request, 'core/booking.html', {'provider': provider})
 
@@ -829,8 +980,12 @@ def payment_view(request):
     if booking:
         provider = booking.provider
         amount = float(booking.service_amount)
-        phone = provider.phone_number if provider.phone_number else DEFAULT_PHONE
-        upi_url = f"upi://pay?pa={phone}@ybl&pn={provider.name}&am={amount}&cu=INR"
+        if provider.upi_id:
+            upi_pa = provider.upi_id
+        else:
+            phone = provider.phone_number if provider.phone_number else DEFAULT_PHONE
+            upi_pa = f"{phone}@ybl"
+        upi_url = f"upi://pay?pa={upi_pa}&pn={provider.name}&am={amount}&cu=INR"
         qr = qrcode.QRCode(version=1, box_size=8, border=4)
         qr.add_data(upi_url)
         qr.make(fit=True)
@@ -901,3 +1056,53 @@ def profile_view(request):
     if provider_id and str(provider_id).isdigit():
         return redirect(f'/provider/{provider_id}/')
     return render(request, 'core/my-profile.html')
+
+
+def social_login_redirect(request):
+    """
+    Called after allauth Google login succeeds (LOGIN_REDIRECT_URL).
+    Issues a JWT for the Django session user and passes it to the frontend via JS.
+    """
+    user = request.user
+    if not user.is_authenticated:
+        return redirect('/login.html')
+
+    tokens = _jwt_for_user(user)
+    payload = _user_payload(user)
+
+    # Ensure provider record exists if user_type is provider
+    if user.user_type == 'provider':
+        ServiceProvider.objects.get_or_create(
+            user=user,
+            defaults={
+                'name': payload['fullName'],
+                'service_type': 'other',
+                'location': 'Unknown',
+                'price_per_hour': 500,
+            }
+        )
+
+    import json
+    user_json = json.dumps(payload)
+    tokens_json = json.dumps(tokens)
+
+    # Render a tiny redirect page that stores the session in localStorage then redirects
+    html = f"""<!DOCTYPE html>
+<html><head><title>Logging in...</title></head>
+<body>
+<script>
+  localStorage.setItem('authToken', {json.dumps(tokens['access'])});
+  localStorage.setItem('currentUser', {json.dumps(user_json)});
+  var userType = {json.dumps(payload.get('userType','customer'))};
+  if (userType === 'provider') {{
+    window.location.href = '/provider_dashboard.html';
+  }} else if (userType === 'admin') {{
+    window.location.href = '/admin_dashboard.html';
+  }} else {{
+    window.location.href = '/';
+  }}
+</script>
+<p>Redirecting...</p>
+</body></html>"""
+    from django.http import HttpResponse
+    return HttpResponse(html)

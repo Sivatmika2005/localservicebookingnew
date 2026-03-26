@@ -35,9 +35,22 @@
         .msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
         .step { display: none; }
         .step.active { display: block; }
+        .otp-popup {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+            background: #28a745; color: white; padding: 15px 30px; border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3); font-weight: bold; z-index: 1000;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0; pointer-events: none; text-align: center;
+        }
+        .otp-popup.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
     </style>
 </head>
 <body>
+
+<div class="otp-popup" id="otpPopup">
+    <div id="otpPopupText"></div>
+    <div style="font-size: 12px; font-weight: normal; margin-top: 5px; opacity: 0.8;">(Dismissing automatically in 1 minute)</div>
+</div>
 <div class="card">
     <h2>FORGOT PASSWORD</h2>
 
@@ -70,7 +83,14 @@ async function sendOTP() {
     try {
         const res = await window.apiService.sendPasswordResetOTP(email);
         if (res.success) {
-            msg.textContent = 'OTP sent! Check your email (or console in dev mode).';
+            msg.textContent = 'OTP generated! Check your prompts.';
+            // Show the OTP for 1 minute as requested
+            if (res.dev_otp) {
+                const popup = document.getElementById('otpPopup');
+                document.getElementById('otpPopupText').innerHTML = `Developer OTP: <span style="font-size: 1.4em; letter-spacing: 2px;">${res.dev_otp}</span>`;
+                popup.classList.add('show');
+                setTimeout(() => { popup.classList.remove('show'); }, 60000); // 1 minute
+            }
             document.getElementById('step1').classList.remove('active');
             document.getElementById('step2').classList.add('active');
         } else {

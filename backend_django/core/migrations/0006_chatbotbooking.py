@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0005_remove_serviceprovider_rating'),
+        ('core', '0005_remove_serviceprovider_rating_user_profile_picture'),
     ]
 
     operations = [

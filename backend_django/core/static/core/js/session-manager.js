@@ -148,13 +148,20 @@ class SessionManager {
 
         // Check if profile already exists
         if (navElement.querySelector('.user-profile')) {
-            // Update name if it exists but might be wrong
             const nameEl = navElement.querySelector('#navProfileName');
             if (nameEl) nameEl.textContent = this.currentUser.fullName;
             return;
         }
 
-        // Create profile dropdown
+        // Build links based on user type
+        const userType = this.currentUser.userType || 'customer';
+        let dashboardLink = '';
+        if (userType === 'provider') {
+            dashboardLink = `<a href="/provider_dashboard.html" class="dropdown-item"><i class="fas fa-tachometer-alt"></i> Dashboard</a>`;
+        } else if (userType === 'admin') {
+            dashboardLink = `<a href="/admin_dashboard.html" class="dropdown-item"><i class="fas fa-shield-alt"></i> Admin Panel</a>`;
+        }
+
         const profileDiv = document.createElement('div');
         profileDiv.className = 'user-profile';
         profileDiv.innerHTML = `
@@ -172,10 +179,11 @@ class SessionManager {
                         </div>
                     </div>
                     <div class="dropdown-divider"></div>
-                    <a href="my-profile.html" class="dropdown-item">
+                    ${dashboardLink}
+                    <a href="/my-profile.html" class="dropdown-item">
                         <i class="fas fa-user"></i> My Profile
                     </a>
-                    <a href="my-bookings.html" class="dropdown-item">
+                    <a href="/my-bookings.html" class="dropdown-item">
                         <i class="fas fa-calendar-alt"></i> My Bookings
                     </a>
                     <div class="dropdown-divider"></div>
@@ -431,14 +439,6 @@ class SessionManager {
                 this.updateUI();
             }
         });
-
-        // Check session validity periodically
-        setInterval(() => {
-            if (this.isLoggedIn()) {
-                // Could add server-side session validation here
-                console.log('Session active for:', this.currentUser.fullName);
-            }
-        }, 60000); // Check every minute
     }
 
     // Redirect to login if not authenticated

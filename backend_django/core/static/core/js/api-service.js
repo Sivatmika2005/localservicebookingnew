@@ -36,10 +36,74 @@ const apiService = {
     // ── Auth ─────────────────────────────────────────────────────────────────
 
     async register(userData) {
+        // If userData has a profileImageFile, use multipart upload
+        if (userData.profileImageFile) {
+            return this.registerWithImage(userData);
+        }
+
+        // Normalize signup form fields to backend expected fields
+        const nameParts = (userData.fullName || '').trim().split(' ');
+        const payload = {
+            username:   userData.username,
+            email:      userData.email,
+            password:   userData.password,
+            userType:   userData.userType || 'customer',
+            phone:      userData.phone || '',
+            address:    userData.address || '',
+            first_name: nameParts[0] || '',
+            last_name:  nameParts.slice(1).join(' ') || '',
+            fullName:   userData.fullName || '',
+        };
+        if ((userData.userType || 'customer') === 'provider') {
+            payload.service_type   = userData.serviceCategory || userData.service_type || '';
+            // Use dedicated location field, fall back to businessAddress
+            payload.location       = userData.location || userData.businessAddress || '';
+            payload.price_per_hour = userData.hourlyRate || userData.price_per_hour || 500;
+            payload.provider_phone = userData.businessPhone || userData.phone || '';
+            payload.upi_id         = userData.upiId || userData.upi_id || '';
+            payload.description    = userData.businessDescription || userData.description || '';
+        }
         const res = await fetch(`${API_URL}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(userData),
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) this._saveSession(data.data);
+        return data;
+    },
+
+    async registerWithImage(userData) {
+        // Multipart form submission — supports profile image file upload
+        const nameParts = (userData.fullName || '').trim().split(' ');
+        const form = new FormData();
+        form.append('username',   userData.username);
+        form.append('email',      userData.email);
+        form.append('password',   userData.password);
+        form.append('userType',   userData.userType || 'customer');
+        form.append('phone',      userData.phone || '');
+        form.append('address',    userData.address || '');
+        form.append('first_name', nameParts[0] || '');
+        form.append('last_name',  nameParts.slice(1).join(' ') || '');
+        form.append('fullName',   userData.fullName || '');
+        if ((userData.userType || 'customer') === 'provider') {
+            form.append('service_type',   userData.serviceCategory || userData.service_type || '');
+            form.append('location',       userData.location || userData.businessAddress || '');
+            form.append('price_per_hour', userData.hourlyRate || userData.price_per_hour || 500);
+            form.append('provider_phone', userData.businessPhone || userData.phone || '');
+            form.append('upi_id',         userData.upiId || userData.upi_id || '');
+            form.append('description',    userData.businessDescription || '');
+        }
+        if (userData.profileImageFile) {
+            form.append('profile_image', userData.profileImageFile);
+        }
+        // No Content-Type header — browser sets multipart boundary automatically
+        const token = localStorage.getItem('authToken');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const res = await fetch(`${API_URL}/auth/register`, {
+            method: 'POST',
+            headers,
+            body: form,
         });
         const data = await res.json();
         if (data.success) this._saveSession(data.data);
@@ -148,6 +212,15 @@ const apiService = {
 
     async getProvider(providerId) {
         const res = await fetch(`${API_URL}/providers/${providerId}/`, { headers: this.getHeaders() });
+        return res.json();
+    },
+
+    async updateProviderStatus(providerId, newStatus) {
+        const res = await fetch(`${API_URL}/providers/${providerId}/status/`, {
+            method: 'PATCH',
+            headers: this.getHeaders(),
+            body: JSON.stringify({ status: newStatus }),
+        });
         return res.json();
     },
 

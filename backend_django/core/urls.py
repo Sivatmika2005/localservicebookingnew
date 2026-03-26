@@ -27,16 +27,24 @@ urlpatterns = [
     # ── Profile (edit) ────────────────────────────────────────────────────────
     path('api/profile/', views.api_my_profile),
     path('api/profile', views.api_my_profile),
+    path('api/profile/upload-image/', views.api_upload_profile_image),
+    path('api/profile/upload-image', views.api_upload_profile_image),
 
     # ── Providers ─────────────────────────────────────────────────────────────
     path('api/providers/', views.api_providers),
     path('api/providers', views.api_providers),
+    path('api/providers/<str:provider_id>/status/', views.api_update_provider_status),
+    path('api/providers/<str:provider_id>/status', views.api_update_provider_status),
     path('api/providers/<str:provider_id>/', views.api_provider_detail),
     path('api/providers/<str:provider_id>', views.api_provider_detail),
 
     # ── Bookings ──────────────────────────────────────────────────────────────
     path('api/bookings', views.api_bookings),
     path('api/bookings/', views.api_bookings),
+    path('api/admin/bookings/', views.api_admin_all_bookings),
+    path('api/admin/bookings', views.api_admin_all_bookings),
+    path('api/admin/promote/', views.api_promote_admin),
+    path('api/admin/promote', views.api_promote_admin),
     path('api/bookings/customer/<str:customer_id>', views.api_customer_bookings),
     path('api/bookings/customer/<str:customer_id>/', views.api_customer_bookings),
     path('api/bookings/provider/<str:provider_id>', views.api_provider_bookings),
@@ -92,4 +100,7 @@ urlpatterns = [
 
     # Legacy alias — /provider-profile.html?id=X redirects to /provider/X/
     path('provider-profile.html', views.profile_view, name='profile'),
+
+    # Social login complete — issues JWT and redirects to correct dashboard
+    path('auth/social/complete/', views.social_login_redirect, name='social_login_complete'),
 ]

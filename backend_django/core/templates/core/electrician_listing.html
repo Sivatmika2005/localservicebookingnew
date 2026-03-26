@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Professional Electrical Services - Local Service Provider</title>
+    <title>Professional Electrical Services - Local Man Power Service Provider</title>
     <!-- Session Manager -->
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <!-- Font Awesome -->
@@ -449,7 +449,7 @@
 <!-- Header -->
 <header>
     <div class="header-container">
-        <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
+        <a href="{% url 'home' %}" class="logo">Local Man Power<span> Service Provider</span></a>
         <nav>
             <a href="{% url 'home' %}">Home</a>
             <a href="{% url 'home' %}#services">Services</a>
@@ -549,11 +549,8 @@
 
 <script src="{% static 'core/js/api-service.js' %}"></script>
 <script>
-let currentProvidersStr = '';
-
 document.addEventListener('DOMContentLoaded', function() {
     loadDynamicProviders();
-    setInterval(loadDynamicProviders, 3000); // 3-second polling for real-time vibe
     initializeFilters();
 });
 
@@ -565,29 +562,26 @@ async function loadDynamicProviders() {
         const res = await window.apiService.getProvidersByCategory('electrician');
 
         if (res.success && res.data && res.data.length > 0) {
-            const newStr = JSON.stringify(res.data);
-            if (newStr !== currentProvidersStr) {
-                currentProvidersStr = newStr;
-                renderProviders(res.data);
-                applyFilters();
-            }
+            renderProviders(res.data);
+            applyFilters();
         } else {
-            if (currentProvidersStr !== 'empty') {
-                currentProvidersStr = 'empty';
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><i class="fas fa-search" style="font-size:2rem;"></i><h3 style="margin-top:10px;">No electricians found yet.</h3></div>';
-                resultsCount.textContent = 'Showing 0 electricians';
-            }
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><i class="fas fa-search" style="font-size:2rem;"></i><h3 style="margin-top:10px;">No electricians found yet.</h3></div>';
+            resultsCount.textContent = 'Showing 0 electricians';
         }
     } catch (error) {
         console.error('Error loading providers:', error);
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#c00;"><i class="fas fa-exclamation-circle" style="font-size:2rem;"></i><h3 style="margin-top:10px;">Could not connect to server.</h3></div>';
     }
 }
 
 function renderProviders(providers) {
     const grid = document.getElementById('providersGrid');
-    grid.innerHTML = providers.map((p, index) => `
+    grid.innerHTML = providers.map((p, index) => {
+        const statusLabel = p.status === 'busy' ? 'Busy' : p.status === 'unavailable' ? 'Not Available' : 'Available Now';
+        const statusColor = p.status === 'busy' ? '#f59e0b' : p.status === 'unavailable' ? '#ef4444' : '#4CAF50';
+        return `
         <div class="provider-card" style="animation-delay:${0.1*(index+1)}s">
-            <span class="provider-badge">${p.isAvailable ? 'Available Now' : 'Quick Response'}</span>
+            <span class="provider-badge" style="background:${statusColor}">${statusLabel}</span>
             <img src="${p.profileImage || `https://picsum.photos/seed/elec${p.id}/400/200`}" alt="${p.fullName}" class="provider-image">
             <div class="provider-content">
                 <div class="provider-header">
@@ -635,8 +629,8 @@ function renderProviders(providers) {
                     </button>
                 </div>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
 }
 
 function scrollToProviders() {
@@ -682,9 +676,6 @@ function applyFilters() {
     document.getElementById('resultsCount').textContent = `Showing ${visible} electrician${visible !== 1 ? 's' : ''}`;
 }
 </script>
-</body>
-</html>
-
 {% include "core/chatbot_include.html" %}
 </body>
 </html>

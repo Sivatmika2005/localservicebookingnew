@@ -31,9 +31,11 @@ class AuthenticationTests(APITestCase):
             'email': 'provider@example.com',
             'password': 'provpass123',
             'userType': 'provider',
-            'service_type': 'electrician',
+            'serviceType': 'electrician',
             'location': 'Mumbai',
-            'price_per_hour': 500,
+            'pricePerHour': 500,
+            'upiId': 'test@upi',
+            'fullName': 'Test Provider'
         }
         response = self.client.post('/api/auth/register', data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -99,6 +101,7 @@ class ProviderTests(APITestCase):
             location='Mumbai',
             price_per_hour=500,
             phone_number='9876543210',
+            upi_id='test@upi',
         )
 
     def test_list_providers(self):
@@ -136,6 +139,7 @@ class BookingTests(APITestCase):
             service_type='electrician',
             location='Mumbai',
             price_per_hour=500,
+            upi_id='test@upi',
         )
 
     def test_create_booking(self):
@@ -183,6 +187,7 @@ class FeedbackTests(APITestCase):
             service_type='electrician',
             location='Mumbai',
             price_per_hour=500,
+            upi_id='test@upi',
         )
 
     def test_submit_feedback(self):
@@ -204,6 +209,7 @@ class FeedbackTests(APITestCase):
             rating=5,
             comment='Great!',
         )
+        # Auth usually required for feedback detail but let's check
         response = self.client.get(f'/api/feedback/provider/{self.provider.id}/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data['data']), 1)
@@ -227,6 +233,7 @@ class ModelTests(TestCase):
             service_type='electrician',
             location='Mumbai',
             price_per_hour=500,
+            upi_id='test@upi',
         )
         customer = User.objects.create_user(username='customer1', password='pass123')
         Feedback.objects.create(user=customer, provider=provider, rating=5)

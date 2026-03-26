@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Professional Mechanic Services - Local Service Provider</title>
+    <title>Professional Mechanic Services - Local Man Power Service Provider</title>
     <!-- Session Manager -->
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <!-- Font Awesome -->
@@ -449,7 +449,7 @@
 <!-- Header -->
 <header>
     <div class="header-container">
-        <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
+        <a href="{% url 'home' %}" class="logo">Local Man Power<span> Service Provider</span></a>
         <nav>
             <a href="{% url 'home' %}">Home</a>
             <a href="home.html#services">Services</a>
@@ -548,13 +548,9 @@
 </section>
 
 <script src="{% static 'core/js/api-service.js' %}"></script>
-<script src="{% static 'core/js/api-service.js' %}"></script>
 <script>
-let currentProvidersStr = '';
-
 document.addEventListener('DOMContentLoaded', function() {
     loadDynamicProviders();
-    setInterval(loadDynamicProviders, 3000); // 3-second polling
     initializeFilters();
 });
 
@@ -564,29 +560,26 @@ async function loadDynamicProviders() {
     try {
         const res = await window.apiService.getProvidersByCategory('mechanic');
         if (res.success && res.data && res.data.length > 0) {
-            const newStr = JSON.stringify(res.data);
-            if (newStr !== currentProvidersStr) {
-                currentProvidersStr = newStr;
-                renderProviders(res.data);
-                applyFilters();
-            }
+            renderProviders(res.data);
+            applyFilters();
         } else {
-            if (currentProvidersStr !== 'empty') {
-                currentProvidersStr = 'empty';
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><h3>No mechanics found yet.</h3></div>';
-                resultsCount.textContent = 'Showing 0 mechanics';
-            }
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#666;"><h3>No mechanics found yet.</h3></div>';
+            resultsCount.textContent = 'Showing 0 mechanics';
         }
     } catch (error) {
         console.error('Error:', error);
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#c00;"><h3>Could not connect to server.</h3></div>';
     }
 }
 
 function renderProviders(providers) {
     const grid = document.getElementById('providersGrid');
-    grid.innerHTML = providers.map((p, index) => `
+    grid.innerHTML = providers.map((p, index) => {
+        const statusLabel = p.status === 'busy' ? 'Busy' : p.status === 'unavailable' ? 'Not Available' : 'Available Now';
+        const statusColor = p.status === 'busy' ? '#f59e0b' : p.status === 'unavailable' ? '#ef4444' : '#4CAF50';
+        return `
         <div class="provider-card" style="animation-delay:${0.1*(index+1)}s">
-            <span class="provider-badge">${p.isAvailable ? 'Available Now' : 'Quick Response'}</span>
+            <span class="provider-badge" style="background:${statusColor}">${statusLabel}</span>
             <img src="${p.profileImage || `https://picsum.photos/seed/mech${p.id}/400/200`}" alt="${p.fullName}" class="provider-image">
             <div class="provider-content">
                 <div class="provider-header">
@@ -616,8 +609,8 @@ function renderProviders(providers) {
                     <button class="btn btn-secondary" onclick="viewProfile(${p.id})"><i class="fas fa-user"></i> Profile</button>
                 </div>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
 }
 
 function scrollToProviders() { document.getElementById('providersSection').scrollIntoView({ behavior: 'smooth' }); }

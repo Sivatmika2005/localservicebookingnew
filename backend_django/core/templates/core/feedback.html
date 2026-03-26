@@ -327,13 +327,15 @@ nav a:hover {
 
 <!-- ===== NAVBAR ===== -->
 <header>
-    <div class="logo">Local Service<span> Provider</span></div>
+    <div class="logo">Local Man Power<span> Service Provider</span></div>
     <nav>
         <a href="{% url 'home' %}">Home</a>
         <a href="{% url 'home' %}#services">Services</a>
         <a href="{% url 'about' %}">About</a>
         <a href="{% url 'home' %}#contact">Contact</a>
-        <a href="{% url 'login' %}">Login</a>
+        <button onclick="history.back()" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.4); color:white; padding:7px 16px; border-radius:20px; cursor:pointer; font-size:14px; margin-left:10px;">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
     </nav>
 </header>
 
@@ -378,34 +380,7 @@ nav a:hover {
         </div>
     </div>
 
-    <!-- ===== FEEDBACK FORM ===== -->
-    <div class="feedback-form">
-        <h3>Rate Your Experience</h3>
-        
-        <div class="success-message" id="successMessage">
-            <i class="fas fa-check-circle"></i> Thank you for your feedback!
-        </div>
 
-        <div class="rating-section">
-            <label>Overall Rating</label>
-            <div class="star-rating" id="starRating">
-                <span class="star" data-rating="1"><i class="fas fa-star"></i></span>
-                <span class="star" data-rating="2"><i class="fas fa-star"></i></span>
-                <span class="star" data-rating="3"><i class="fas fa-star"></i></span>
-                <span class="star" data-rating="4"><i class="fas fa-star"></i></span>
-                <span class="star" data-rating="5"><i class="fas fa-star"></i></span>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label for="feedback">Your Feedback (Optional)</label>
-            <textarea id="feedback" placeholder="Share your experience with this service..."></textarea>
-        </div>
-
-        <button class="submit-btn" id="submitFeedback" onclick="submitFeedback()">
-            <i class="fas fa-paper-plane"></i> Submit Feedback
-        </button>
-    </div>
 
     <!-- ===== ACTION BUTTONS ===== -->
     <div class="action-buttons">
@@ -422,21 +397,17 @@ nav a:hover {
 <script src="{% static 'core/js/session-manager.js' %}"></script>
 <script src="{% static 'core/js/api-service.js' %}"></script>
 <script>
-let selectedRating = 0;
 let currentBookingId = null;
-let currentProviderId = null;
 
 document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
     currentBookingId = params.get('bookingId');
-    currentProviderId = params.get('providerId');
 
     if (currentBookingId) {
         document.getElementById('bookingId').textContent = '#' + currentBookingId;
         // Try to load booking details from backend
         loadBookingFromBackend(currentBookingId);
     }
-    setupStarRating();
 });
 
 async function loadBookingFromBackend(bookingId) {
@@ -444,91 +415,14 @@ async function loadBookingFromBackend(bookingId) {
         // Use the payment QR endpoint to get provider/booking info
         const res = await window.apiService.getPaymentQR(bookingId);
         if (res.success) {
-            document.getElementById('providerName').textContent = res.provider_name;
-            currentProviderId = null; // will be resolved server-side via bookingId
+            document.getElementById('providerName').textContent = res.provider_name || 'Service Provider';
+            document.getElementById('serviceDate').textContent = res.date || '-';
+            document.getElementById('serviceTime').textContent = res.time || '-';
+            document.getElementById('serviceLocation').textContent = res.address || '-';
         }
     } catch(e) {
         console.error('Could not load booking details:', e);
     }
-}
-
-function setupStarRating() {
-    const stars = document.querySelectorAll('.star');
-    stars.forEach(star => {
-        star.addEventListener('click', function() {
-            selectedRating = parseInt(this.dataset.rating);
-            updateStarDisplay();
-        });
-        star.addEventListener('mouseenter', function() {
-            highlightStars(parseInt(this.dataset.rating));
-        });
-    });
-    document.getElementById('starRating').addEventListener('mouseleave', updateStarDisplay);
-}
-
-function updateStarDisplay() { highlightStars(selectedRating); }
-
-function highlightStars(rating) {
-    document.querySelectorAll('.star').forEach((star, i) => {
-        star.classList.toggle('active', i < rating);
-    });
-}
-
-async function submitFeedback() {
-    if (selectedRating === 0) {
-        showToast('Please select a rating before submitting');
-        return;
-    }
-
-    const feedbackText = document.getElementById('feedback').value;
-    const submitBtn = document.getElementById('submitFeedback');
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
-
-    try {
-        const payload = {
-            rating: selectedRating,
-            comment: feedbackText,
-        };
-        // Pass providerId if we have it, otherwise pass bookingId for server to resolve
-        if (currentProviderId) {
-            payload.providerId = currentProviderId;
-        } else if (currentBookingId) {
-            // Resolve provider from booking on backend via a custom field
-            payload.bookingId = currentBookingId;
-        }
-
-        const res = await window.apiService.submitFeedback(payload);
-        if (res.success) {
-            document.getElementById('successMessage').style.display = 'block';
-            submitBtn.innerHTML = '<i class="fas fa-check"></i> Feedback Submitted';
-            setTimeout(() => {
-                document.getElementById('feedback').value = '';
-                selectedRating = 0;
-                updateStarDisplay();
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Feedback';
-                document.getElementById('successMessage').style.display = 'none';
-            }, 2500);
-        } else {
-            alert(res.message || 'Failed to submit feedback');
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Feedback';
-        }
-    } catch(e) {
-        console.error(e);
-        alert('Error submitting feedback');
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Feedback';
-    }
-}
-
-function showToast(message) {
-    const toast = document.createElement('div');
-    toast.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#dc3545;color:white;padding:15px 25px;border-radius:50px;z-index:1000;box-shadow:0 10px 30px rgba(0,0,0,0.3);';
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    setTimeout(() => document.body.removeChild(toast), 3000);
 }
 
 function viewBookings() { window.location.href = '/my-bookings.html'; }

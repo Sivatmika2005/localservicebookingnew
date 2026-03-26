@@ -114,7 +114,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 SITE_ID = 1
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/auth/social/complete/'
 ACCOUNT_LOGIN_METHODS = {'email', 'username'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 SOCIALACCOUNT_AUTO_SIGNUP = True
@@ -124,13 +124,19 @@ SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'SCOPE': ['profile', 'email'],
         'AUTH_PARAMS': {'access_type': 'online'},
-        'APP': {
-            'client_id': config('GOOGLE_CLIENT_ID', default=''),
-            'secret': config('GOOGLE_CLIENT_SECRET', default=''),
-            'key': '',
-        },
+        'OAUTH_PKCE_ENABLED': True,
+        'APPS': [
+            {
+                'client_id': config('GOOGLE_CLIENT_ID', default=''),
+                'secret': config('GOOGLE_CLIENT_SECRET', default=''),
+                'key': '',
+            }
+        ],
     }
 }
+
+# Redirect after Google login based on user type
+SOCIALACCOUNT_LOGIN_ON_GET = True
 
 # ── Email ─────────────────────────────────────────────────────────────────────
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
@@ -161,3 +167,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'core' / 'static']
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')

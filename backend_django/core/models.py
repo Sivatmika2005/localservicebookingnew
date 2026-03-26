@@ -10,6 +10,7 @@ class User(AbstractUser):
     phone = models.CharField(max_length=20, null=True, blank=True)
     address = models.TextField(null=True, blank=True)
     profile_picture = models.URLField(max_length=500, null=True, blank=True)
+    profile_image = models.ImageField(upload_to='profiles/', null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if not self.userId:
@@ -45,14 +46,28 @@ class OTP(models.Model):
 
 
 class ServiceProvider(models.Model):
+    STATUS_AVAILABLE = 'available'
+    STATUS_BUSY = 'busy'
+    STATUS_UNAVAILABLE = 'unavailable'
+    STATUS_CHOICES = [
+        (STATUS_AVAILABLE, 'Available'),
+        (STATUS_BUSY, 'Busy'),
+        (STATUS_UNAVAILABLE, 'Not Available'),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
     name = models.CharField(max_length=100)
     service_type = models.CharField(max_length=50)   # electrician | plumber | mechanic
     location = models.CharField(max_length=100)
     price_per_hour = models.DecimalField(max_digits=10, decimal_places=2)
     phone_number = models.CharField(max_length=20, null=True, blank=True)
+    upi_id = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
     is_available = models.BooleanField(default=True)
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES,
+        default=STATUS_AVAILABLE
+    )
 
     def average_rating(self):
         from django.db.models import Avg

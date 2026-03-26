@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Local Service Provider</title>
+    <title>Local Man Power Service Provider</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Font Awesome Icons -->
@@ -12,25 +12,12 @@
     <link rel="stylesheet" href="{% static 'core/css/home.css' %}">
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <script src="{% static 'core/js/api-service.js' %}"></script>
-    
-    <!-- Session Manager -->
-    <script>
-        // Redirect providers and admins to their dashboards
-        (function() {
-            var u = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            if (u && u.userType === 'provider') {
-                window.location.replace("{% url 'provider_dashboard' %}");
-            } else if (u && u.userType === 'admin') {
-                window.location.replace("{% url 'admin_dashboard' %}");
-            }
-        })();
-    </script>
 </head>
 <body>
 
 <!-- ===== NAVBAR ===== -->
 <header>
-    <div class="logo">Local Service<span> Provider</span></div>
+    <div class="logo">Local Man Power<span> Service Provider</span></div>
     <nav>
         <a href="{% url 'home' %}">Home</a>
         <a href="{% url 'home' %}#services">Services</a>
@@ -118,7 +105,7 @@
 <!-- ===== FOOTER ===== -->
 <footer id="contact">
     <p>📞+91 123-456-7890 | 📧 localserviceprovider@gmail.com</p>
-    <p>© 2026 Local Service Provider</p>
+    <p>© 2026 Local Man Power Service Provider</p>
 </footer>
 
 {% include "core/chatbot_include.html" %}

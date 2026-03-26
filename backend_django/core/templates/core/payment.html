@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Payment - Local Service Provider</title>
+    <title>Payment - Local Man Power Service Provider</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
@@ -566,7 +566,7 @@ nav a:hover {
     }
 }
 
-.success-modal i {
+.success-modal > i {
     width: 80px;
     height: 80px;
     background: #d4edda;
@@ -633,15 +633,16 @@ nav a:hover {
 
 <!-- NAVIGATION -->
 <header>
-    <div class="logo">Local Service<span> Provider</span></div>
+    <div class="logo">Local Man Power<span> Service Provider</span></div>
     <nav>
         <a href="{% url 'home' %}">Home</a>
         <a href="{% url 'home' %}#services">Services</a>
         <a href="{% url 'about' %}">About</a>
         <a href="{% url 'home' %}#contact">Contact</a>
-        <a href="{% url 'login' %}">Login</a>
+        <button onclick="history.back()" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.4); color:white; padding:7px 16px; border-radius:20px; cursor:pointer; font-size:14px; margin-left:10px;">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
     </nav>
-    <a href="{% url 'login' %}" class="btn">Book Now</a>
 </header>
 
 <!-- MAIN CONTAINER -->
@@ -810,7 +811,7 @@ nav a:hover {
         <i class="fas fa-check-circle"></i>
         <h3>Payment Successful!</h3>
         <p>Your booking has been confirmed</p>
-        <button class="btn-confirm" onclick="goToFeedback()">
+        <button class="btn-confirm" onclick="goToFeedback()" style="display: inline-flex; width: auto; padding: 12px 40px; margin: 0 auto;">
             <i class="fas fa-arrow-right"></i> Continue
         </button>
     </div>

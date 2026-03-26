@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Bookings - Local Service Provider</title>
+    <title>My Bookings - Local Man Power Service Provider</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="{% static 'core/js/session-manager.js' %}"></script>
     <style>
@@ -12,7 +12,46 @@
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f9fa; min-height: 100vh; color: #2c3e50; }
         header { display: flex; justify-content: space-between; padding: 15px 50px; background: #2c3e50; color: white; align-items: center; }
         .logo { font-size: 22px; font-weight: 700; color: white; text-decoration: none; }
-        nav a { color: white; margin: 0 10px; text-decoration: none; }
+        nav { display: flex; align-items: center; }
+        nav > a { color: white; text-decoration: none; margin-left: 20px; font-weight: 500; transition: opacity 0.2s; }
+        nav > a:hover { opacity: 0.8; }
+        
+        /* Dropdown Styles */
+        .profile-btn {
+            display: flex; align-items: center; gap: 9px; cursor: pointer;
+            padding: 5px 10px; border-radius: 25px; transition: background 0.2s; position: relative;
+            margin-left: 20px;
+        }
+        .profile-btn:hover { background: rgba(255,255,255,0.08); }
+        .profile-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem; color: white;
+        }
+        .profile-btn span { color: #e2e8f0; font-size: 0.85rem; font-weight: 500; text-transform: capitalize; }
+        .profile-btn > i { color: #94a3b8; font-size: 0.7rem; transition: transform 0.2s; }
+        .profile-btn.active > i { transform: rotate(180deg); }
+        
+        .dropdown-menu-custom {
+            display: none; position: absolute; top: 100%; right: 0; margin-top: 10px;
+            background: white; border-radius: 12px; min-width: 210px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 9999; overflow: visible;
+            border: 1px solid #f1f5f9;
+        }
+        .dropdown-menu-custom.show { display: block !important; animation: slideDown 0.2s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-menu-custom a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 18px; color: #374151; font-size: 0.9rem; font-weight: 500; text-decoration: none;
+            transition: all 0.15s; text-align: left; margin-left: 0;
+        }
+        .dropdown-menu-custom a:hover { background: #f8fafc; color: #1e293b; }
+        .dropdown-menu-custom a i { color: #6366f1; width: 22px; font-size: 1rem; text-align: center; }
+        .dropdown-menu-custom a.logout { color: #ef4444; }
+        .dropdown-menu-custom a.logout:hover { background: #fee2e2; color: #b91c1c; }
+        .dropdown-menu-custom a.logout i { color: #ef4444; }
+        .dropdown-divider { height: 1px; background: #f1f5f9; margin: 4px 0; }
 
         .bookings-container { max-width: 1100px; margin: 40px auto; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); overflow: hidden; }
         .bookings-header { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); color: white; padding: 35px 40px; text-align: center; }
@@ -45,8 +84,9 @@
         .booking-service { font-size: 13px; color: #6c757d; }
         .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
         .badge-Confirmed { background: #d4edda; color: #155724; }
+        .badge-Accepted { background: #cce5ff; color: #004085; }
         .badge-Pending { background: #fff3cd; color: #856404; }
-        .badge-Completed { background: #d1ecf1; color: #0c5460; }
+        .badge-Completed { background: #e2e3e5; color: #383d41; }
         .badge-Cancelled { background: #f8d7da; color: #721c24; }
 
         .booking-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 15px; }
@@ -64,6 +104,21 @@
         .empty-state h3 { font-size: 22px; color: #2c3e50; margin-bottom: 10px; }
         .empty-state a { display: inline-block; margin-top: 15px; background: #2c3e50; color: white; padding: 10px 25px; border-radius: 25px; text-decoration: none; font-weight: 600; }
 
+        /* Feedback Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .feedback-form { background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 500px; position: relative; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #6c757d; border: none; background: transparent; }
+        .success-message { background: #d4edda; color: #155724; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; text-align: center; }
+        .rating-section label { display: block; margin-bottom: 10px; font-weight: 600; color: #2c3e50; }
+        .star-rating { display: flex; gap: 10px; font-size: 32px; cursor: pointer; }
+        .star { color: #ddd; transition: color 0.2s; }
+        .star.active { color: #ffc107; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
+        .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e9ecef; border-radius: 10px; min-height: 100px; }
+        .submit-btn { width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .submit-btn:hover { background: #218838; }
+
         @media (max-width: 768px) {
             .stats-section { grid-template-columns: 1fr 1fr; }
             .bookings-content { padding: 20px; }
@@ -74,13 +129,72 @@
 <body>
 
 <header>
-    <a href="{% url 'home' %}" class="logo">Local Service<span> Provider</span></a>
+    <a href="{% url 'home' %}" class="logo">Local Man Power<span> Service Provider</span></a>
     <nav>
         <a href="{% url 'home' %}">Home</a>
-        <a href="{% url 'my_profile' %}">My Profile</a>
-        <a href="{% url 'login' %}">Logout</a>
+        <button onclick="history.back()" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.4); color:white; padding:7px 16px; border-radius:20px; cursor:pointer; font-size:14px; margin-left:10px;">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+        
+        <div class="user-profile">
+            <div class="profile-btn" onclick="toggleDrop()">
+                <div class="profile-avatar" id="navAvt">U</div>
+                <span id="navNm">User</span>
+                <i class="fas fa-chevron-down"></i>
+                <div class="dropdown-menu-custom" id="dd">
+                    <div class="dd-header" style="padding: 16px 18px; border-bottom: 1px solid #f1f5f9; cursor: default;">
+                        <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddName">User</div>
+                        <div style="color: #64748b; font-size: 0.8rem; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddEmail">user@example.com</div>
+                    </div>
+                    <a href="{% url 'provider_dashboard' %}" id="ddDashboard" style="display:none;"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                    <a href="{% url 'my_profile' %}"><i class="fas fa-user-circle"></i> My Profile</a>
+                    <a href="{% url 'my_bookings' %}" id="ddMyBookings"><i class="fas fa-list"></i> My Bookings</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="logout" href="#" onclick="doLogout();return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+        </div>
     </nav>
 </header>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        const uStr = localStorage.getItem('currentUser');
+        if (uStr) {
+            const u = JSON.parse(uStr);
+            const userObj = u.user || u;
+            if (userObj.userType === 'provider') {
+                document.getElementById('ddDashboard').style.display = 'flex';
+                document.getElementById('ddMyBookings').href = "{% url 'provider_dashboard' %}";
+            }
+            const nm = userObj.fullName || userObj.first_name || userObj.username || 'User';
+            const em = userObj.email || 'user@example.com';
+            document.getElementById('navNm').textContent = nm;
+            document.getElementById('ddName').textContent = nm;
+            document.getElementById('ddEmail').textContent = em;
+            document.getElementById('navAvt').textContent = nm.substring(0,2).toUpperCase();
+        }
+    } catch(e) {}
+});
+function toggleDrop(){
+    const dd = document.getElementById('dd');
+    dd.classList.toggle('show');
+    document.querySelector('.profile-btn').classList.toggle('active');
+}
+document.addEventListener('click', e => {
+    const dd = document.getElementById('dd');
+    const pb = document.querySelector('.profile-btn');
+    if (pb && dd && !e.target.closest('.profile-btn') && !e.target.closest('.dropdown-menu-custom')) {
+        dd.classList.remove('show');
+        pb.classList.remove('active');
+    }
+});
+function doLogout(){
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('authToken');
+    location.href = "{% url 'login' %}";
+}
+</script>
 
 <div class="bookings-container">
     <div class="bookings-header">
@@ -158,7 +272,7 @@ async function loadBookings() {
 function updateStats() {
     document.getElementById('statTotal').textContent = allBookings.length;
     document.getElementById('statPending').textContent = allBookings.filter(b => b.status === 'Pending').length;
-    document.getElementById('statConfirmed').textContent = allBookings.filter(b => b.status === 'Confirmed').length;
+    document.getElementById('statConfirmed').textContent = allBookings.filter(b => ['Confirmed','Accepted'].includes(b.status)).length;
     document.getElementById('statCompleted').textContent = allBookings.filter(b => b.status === 'Completed').length;
 }
 
@@ -171,7 +285,9 @@ function filterBy(filter, el) {
 
 function renderBookings() {
     const list = document.getElementById('bookingsList');
-    const filtered = currentFilter === 'all' ? allBookings : allBookings.filter(b => b.status === currentFilter);
+    const filtered = currentFilter === 'all' ? allBookings : 
+                     (currentFilter === 'Confirmed' ? allBookings.filter(b => ['Confirmed','Accepted'].includes(b.status)) : 
+                     allBookings.filter(b => b.status === currentFilter));
 
     if (!filtered.length) {
         list.innerHTML = `
@@ -206,13 +322,127 @@ function renderBookings() {
                 <div class="detail-item"><i class="fas fa-rupee-sign"></i> ₹${b.service_amount || 0}</div>
             </div>
             <div class="booking-actions">
-                ${b.status === 'Completed' ? `<button class="action-btn btn-feedback" onclick="window.location.href='/feedback.html?bookingId=${b.bookingId}'"><i class="fas fa-star"></i> Leave Feedback</button>` : ''}
+                ${b.status !== 'Cancelled' ? `<button class="action-btn btn-feedback" onclick="openFeedbackModal('${b.bookingId}', '${b.provider ? b.provider.id : ''}', '${b.status}')"><i class="fas fa-star"></i> Feedback</button>` : ''}
                 <button class="action-btn btn-view" onclick="alert('Booking: ${b.bookingId}\\nStatus: ${b.status}\\nAmount: ₹${b.service_amount}')"><i class="fas fa-eye"></i> Details</button>
             </div>
         </div>`;
     }).join('');
 }
 </script>
+
+<!-- Feedback Modal -->
+<div id="feedbackModal" class="modal-overlay">
+    <div class="feedback-form">
+        <button class="close-modal" onclick="closeFeedbackModal()">&times;</button>
+        <h3 style="margin-top:0; color:#2c3e50; margin-bottom:20px;">Rate Your Experience</h3>
+        
+        <div class="success-message" id="successMessage">
+            <i class="fas fa-check-circle"></i> Thank you for your feedback!
+        </div>
+
+        <div class="rating-section">
+            <label>Overall Rating</label>
+            <div class="star-rating" id="starRating" onmouseleave="updateStarDisplay()">
+                <span class="star" data-rating="1" onclick="selectRating(1)" onmouseenter="highlightStars(1)"><i class="fas fa-star"></i></span>
+                <span class="star" data-rating="2" onclick="selectRating(2)" onmouseenter="highlightStars(2)"><i class="fas fa-star"></i></span>
+                <span class="star" data-rating="3" onclick="selectRating(3)" onmouseenter="highlightStars(3)"><i class="fas fa-star"></i></span>
+                <span class="star" data-rating="4" onclick="selectRating(4)" onmouseenter="highlightStars(4)"><i class="fas fa-star"></i></span>
+                <span class="star" data-rating="5" onclick="selectRating(5)" onmouseenter="highlightStars(5)"><i class="fas fa-star"></i></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Your Feedback (Optional)</label>
+            <textarea id="feedbackText" placeholder="Share your experience with this service..."></textarea>
+        </div>
+
+        <div class="form-group" style="display:flex; align-items:center; gap:10px;" id="markCompleteContainer">
+            <input type="checkbox" id="markCompletedCheck" style="width:20px; height:20px; cursor:pointer;">
+            <label for="markCompletedCheck" style="margin:0; cursor:pointer;">Mark as completed (work has been done)</label>
+        </div>
+
+        <button class="submit-btn" id="submitFeedbackBtn" onclick="submitFeedbackForm()">
+            <i class="fas fa-paper-plane"></i> Submit Feedback
+        </button>
+    </div>
+</div>
+
+<script>
+let fbBookingId = null;
+let fbProviderId = null;
+let fbRating = 0;
+
+function openFeedbackModal(bId, pId, status) {
+    fbBookingId = bId;
+    fbProviderId = pId;
+    fbRating = 0;
+    document.getElementById('feedbackText').value = '';
+    
+    // Checkbox logic
+    const check = document.getElementById('markCompletedCheck');
+    if (status === 'Completed') {
+        check.checked = true;
+        check.disabled = true;
+    } else {
+        check.checked = false;
+        check.disabled = false;
+    }
+    
+    updateStarDisplay();
+    document.getElementById('feedbackModal').style.display = 'flex';
+}
+
+function closeFeedbackModal() {
+    document.getElementById('feedbackModal').style.display = 'none';
+}
+
+function selectRating(r) { fbRating = r; updateStarDisplay(); }
+function highlightStars(r) {
+    document.querySelectorAll('#feedbackModal .star').forEach((s, i) => {
+        s.classList.toggle('active', i < r);
+    });
+}
+function updateStarDisplay() { highlightStars(fbRating); }
+
+async function submitFeedbackForm() {
+    if (fbRating === 0) { alert('Please select a rating'); return; }
+    
+    const btn = document.getElementById('submitFeedbackBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    
+    try {
+        const payload = { rating: fbRating, comment: document.getElementById('feedbackText').value };
+        if (fbProviderId) payload.providerId = fbProviderId;
+        else payload.bookingId = fbBookingId;
+        
+        await window.apiService.submitFeedback(payload);
+        
+        const check = document.getElementById('markCompletedCheck');
+        if (check.checked && !check.disabled) {
+            await window.apiService.updateBookingStatus(fbBookingId, 'Completed');
+        }
+        
+        document.getElementById('successMessage').style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-check"></i> Success';
+        
+        setTimeout(() => {
+            closeFeedbackModal();
+            loadBookings(); // Automatically reload the booking status across UI
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Feedback';
+            document.getElementById('successMessage').style.display = 'none';
+        }, 1500);
+        
+    } catch (e) {
+        console.error(e);
+        alert('Error submitting feedback');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Feedback';
+    }
+}
+</script>
+
 {% include "core/chatbot_include.html" %}
 </body>
 </html>

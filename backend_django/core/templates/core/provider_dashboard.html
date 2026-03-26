@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Provider Dashboard – Local Service</title>
+    <title>Provider Dashboard – Local Man Power Service Provider</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -24,6 +24,7 @@
             display: flex; align-items: center; justify-content: space-between;
             padding: 0 32px; height: 64px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+            overflow: visible;
         }
         .topbar-brand { display: flex; align-items: center; gap: 12px; }
         .topbar-brand .logo-mark {
@@ -42,7 +43,7 @@
         .topbar-center span { color: #94a3b8; font-size: 0.82rem; }
         .topbar-center strong { color: white; font-size: 0.88rem; }
 
-        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .topbar-right { display: flex; align-items: center; gap: 12px; position: relative; z-index: 100; }
         .avail-toggle {
             display: flex; align-items: center; gap: 8px;
             background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
@@ -66,21 +67,37 @@
             font-weight: 700; font-size: 0.8rem; color: white;
         }
         .profile-btn span { color: #e2e8f0; font-size: 0.85rem; font-weight: 500; }
-        .profile-btn i { color: #94a3b8; font-size: 0.7rem; }
+        .profile-btn > i { color: #94a3b8; font-size: 0.7rem; transition: transform 0.2s; }
+        .profile-btn.active > i { transform: rotate(180deg); }
         .dropdown-menu-custom {
-            display: none; position: absolute; top: 44px; right: 0;
-            background: white; border-radius: 12px; min-width: 170px;
-            box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 300; overflow: hidden;
+            display: none; 
+            position: absolute; 
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            background: white; 
+            border-radius: 12px; 
+            min-width: 210px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15); 
+            z-index: 9999; 
+            overflow: visible;
+            border: 1px solid #f1f5f9;
         }
-        .dropdown-menu-custom.show { display: block; }
+        .dropdown-menu-custom.show { 
+            display: block !important; 
+            animation: slideDown 0.2s ease-out; 
+        }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .dropdown-menu-custom a {
-            display: flex; align-items: center; gap: 10px;
-            padding: 11px 16px; color: #374151; font-size: 0.83rem; text-decoration: none;
-            transition: background 0.15s;
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 18px; color: #374151; font-size: 0.9rem; font-weight: 500; text-decoration: none;
+            transition: all 0.15s;
+            text-align: left;
         }
-        .dropdown-menu-custom a:hover { background: #f9fafb; }
-        .dropdown-menu-custom a i { color: #6366f1; width: 14px; }
+        .dropdown-menu-custom a:hover { background: #f8fafc; color: #1e293b; }
+        .dropdown-menu-custom a i { color: #6366f1; width: 22px; font-size: 1rem; text-align: center; }
         .dropdown-menu-custom a.logout { color: #ef4444; }
+        .dropdown-menu-custom a.logout:hover { background: #fee2e2; color: #b91c1c; }
         .dropdown-menu-custom a.logout i { color: #ef4444; }
         .dropdown-divider { height: 1px; background: #f1f5f9; margin: 4px 0; }
 
@@ -316,7 +333,7 @@
 <div class="topbar">
     <div class="topbar-brand">
         <div class="logo-mark"><i class="fas fa-bolt"></i></div>
-        <div class="brand-text">Local <span>Service</span></div>
+        <div class="brand-text">Local Man Power<span> Service Provider</span></div>
     </div>
 
     <div class="topbar-center">
@@ -331,13 +348,18 @@
             <span id="availText">Available</span>
         </div>
 
-        <div class="profile-btn" onclick="toggleDrop()">
+        <div class="profile-btn" onclick="console.log('clicked'); toggleDrop();">
             <div class="profile-avatar" id="navAvt">P</div>
             <span id="navNm">Provider</span>
             <i class="fas fa-chevron-down"></i>
             <div class="dropdown-menu-custom" id="dd">
-                <a href="{% url 'my_profile' %}"><i class="fas fa-user"></i> My Profile</a>
-                <a href="{% url 'provider_dashboard' %}"><i class="fas fa-home"></i> Dashboard</a>
+                <div class="dd-header" style="padding: 16px 18px; border-bottom: 1px solid #f1f5f9; cursor: default;">
+                    <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddName">User</div>
+                    <div style="color: #64748b; font-size: 0.8rem; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="ddEmail">user@example.com</div>
+                </div>
+                <a href="{% url 'provider_dashboard' %}"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                <a href="{% url 'my_profile' %}"><i class="fas fa-user-circle"></i> My Profile</a>
+                <a href="{% url 'provider_dashboard' %}"><i class="fas fa-list"></i> My Bookings</a>
                 <div class="dropdown-divider"></div>
                 <a class="logout" href="#" onclick="doLogout();return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </div>
@@ -449,7 +471,7 @@
 let cu = {}, allBk = [], bkMap = {}, curFilter = 'all';
 
 // ── BOOT ─────────────────────────────────────────────────
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
     const userData = localStorage.getItem('currentUser');
     if (!userData) { location.href = "{% url 'login' %}"; return; }
     const parsed = JSON.parse(userData);
@@ -461,23 +483,42 @@ window.addEventListener('DOMContentLoaded', () => {
     setInterval(loadBk, 5000);
 
     const name = cu.fullName || 'Provider';
+    const em   = cu.email || 'user@example.com';
     const svc  = cu.serviceType || 'Service Professional';
     const ini  = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 
     document.getElementById('tcName').textContent = name;
     document.getElementById('navAvt').textContent = ini;
     document.getElementById('navNm').textContent = name;
+    document.getElementById('ddName').textContent = name;
+    document.getElementById('ddEmail').textContent = em;
     document.getElementById('heroAvt').textContent = ini;
     document.getElementById('heroName').textContent = name;
     document.getElementById('heroSvc').innerHTML = `<i class="fas fa-tools" style="margin-right:6px;color:#a5b4fc;"></i>${svc}`;
     document.getElementById('heroRole').textContent = svc;
 
-    const saved = localStorage.getItem('avl_' + cu.userId) || 'available';
-    applyAvail(saved);
-    document.getElementById('availSel').value = saved;
+    // Load status from DB via provider detail API
+    const pid = cu.providerId || cu.userId;
+    try {
+        const provRes = await window.apiService.getProvider(pid);
+        if (provRes.success && provRes.data) {
+            const dbStatus = provRes.data.status || 'available';
+            applyAvail(dbStatus);
+            document.getElementById('availSel').value = dbStatus;
+        } else {
+            applyAvail('available');
+        }
+    } catch(e) {
+        applyAvail('available');
+    }
 
     document.addEventListener('click', e => {
-        if (!e.target.closest('.profile-btn')) document.getElementById('dd').classList.remove('show');
+        const dd = document.getElementById('dd');
+        const pb = document.querySelector('.profile-btn');
+        if (!e.target.closest('.profile-btn') && !e.target.closest('.dropdown-menu-custom')) {
+            dd.classList.remove('show');
+            pb.classList.remove('active');
+        }
     });
 
     // Refresh bookings on page focus
@@ -519,7 +560,7 @@ function renderBk() {
     const area = document.getElementById('bkArea');
     const badge = document.getElementById('bkBadge');
     let bks = [...allBk];
-    if (curFilter === 'pending') bks = bks.filter(b=>['Pending','Confirmed'].includes(b.status));
+    if (curFilter === 'pending') bks = bks.filter(b=>['Pending','Confirmed','Accepted'].includes(b.status));
     if (curFilter === 'completed') bks = bks.filter(b=>b.status==='Completed');
 
     bkMap = {};
@@ -565,16 +606,17 @@ function renderBk() {
 function acts(b) {
     const s=b.status||'Pending';
     if (['Pending','Confirmed'].includes(s))
-        return `<button class="abt accept" onclick="chSt('${b.bookingId}','Confirmed')"><i class="fas fa-check"></i> Accept</button>
+        return `<button class="abt accept" onclick="chSt('${b.bookingId}','Accepted')"><i class="fas fa-check"></i> Accept</button>
                 <button class="abt reject" onclick="chSt('${b.bookingId}','Cancelled')"><i class="fas fa-xmark"></i> Reject</button>`;
-    if (s==='Confirmed') return `<button class="abt start" onclick="chSt('${b.bookingId}','Completed')"><i class="fas fa-play"></i> Mark Done</button>`;
+    if (s==='Accepted') return `<button class="abt start" onclick="chSt('${b.bookingId}','Completed')"><i class="fas fa-play"></i> Mark Done</button>`;
     if (s==='Completed') return `<span class="abt ghost">Completed</span>`;
+    if (s==='Cancelled') return `<span class="abt ghost" style="color:#ef4444; border-color:#fca5a5; background:#fef2f2;">Cancelled</span>`;
     return `<span class="abt ghost">${s}</span>`;
 }
 
 async function chSt(id, ns) {
-    const lbl = {accepted:'Accepted',rejected:'Rejected',in_progress:'Started',completed:'Completed'};
-    if (!confirm(`Confirm: Marking this booking as ${lbl[ns]||ns}?`)) return;
+    const lbl = {accepted:'Accepted',rejected:'Rejected',in_progress:'Started',completed:'Completed', Accepted:'Accepted', Cancelled:'Cancelled'};
+    if (!confirm(`Confirm: Marking this booking as ${lbl[ns.toLowerCase()]||ns}?`)) return;
     
     try {
         const response = await window.apiService.updateBookingStatus(id, ns);
@@ -623,8 +665,8 @@ function renderSched() {
 
 function updateStats() {
     const t=allBk.length,
-          p=allBk.filter(b=>['Pending','Confirmed'].includes(b.status)).length,
-          a=allBk.filter(b=>b.status==='Confirmed').length,
+          p=allBk.filter(b=>['Pending','Confirmed','Accepted'].includes(b.status)).length,
+          a=allBk.filter(b=>['Confirmed','Accepted'].includes(b.status)).length,
           d=allBk.filter(b=>b.status==='Completed').length;
     document.getElementById('stT').textContent=t;
     document.getElementById('stP').textContent=p;
@@ -635,7 +677,7 @@ function updateStats() {
 
 function updateEarnings() {
     const done=allBk.filter(b=>b.status==='Completed'),
-          pend=allBk.filter(b=>['Pending','Confirmed'].includes(b.status));
+          pend=allBk.filter(b=>['Pending','Confirmed','Accepted'].includes(b.status));
     const te=done.reduce((s,b)=>s+parseFloat(b.service_amount||0),0),
           tp=pend.reduce((s,b)=>s+parseFloat(b.service_amount||0),0);
     const mo = new Date().toISOString().slice(0, 7);
@@ -646,15 +688,30 @@ function updateEarnings() {
 }
 
 // ── UTILS ─────────────────────────────────────────────────
-function toggleDrop(){document.getElementById('dd').classList.toggle('show');}
+function toggleDrop(){
+    const dd = document.getElementById('dd');
+    dd.classList.toggle('show');
+    document.querySelector('.profile-btn').classList.toggle('active');
+}
 function openAvailModal(){document.getElementById('availModal').classList.add('open');}
 function closeAvailModal(){document.getElementById('availModal').classList.remove('open');}
-function setAvail(s){
-    localStorage.setItem('avl_'+cu.userId,s);
+async function setAvail(s){
     applyAvail(s);
     document.getElementById('availSel').value=s;
     closeAvailModal();
-    toast('✅ Availability: '+s);
+    // Persist to database
+    const pid = cu.providerId || cu.userId;
+    try {
+        const res = await window.apiService.updateProviderStatus(pid, s);
+        if (res.success) {
+            toast('✅ Status saved: ' + s);
+        } else {
+            toast('⚠️ Status updated locally only');
+        }
+    } catch(e) {
+        console.error('Status update failed:', e);
+        toast('⚠️ Status updated locally only');
+    }
 }
 function applyAvail(s){
     const dot=document.getElementById('availDot'),txt=document.getElementById('availText');
